@@ -55,8 +55,8 @@ end
 
 
 def every_kind_of_metadata() -> Pandoc:
-    """Metadata of every kind, its keys not in order (as pandoc's JSON has
-    them), and in maps."""
+    """Metadata of every kind, its keys not sorted (pandoc 3.15 keeps their
+    order), and in maps."""
     return Pandoc(
         Para("body", LineBreak(), Quoted(QuoteType.DoubleQuote, Str("q"))),
         meta={
@@ -86,14 +86,14 @@ def python_side(doc: Pandoc) -> dict:
 
 
 def test_stringify_metadata_of_every_kind():
-    # as pandoc 3.14 (and against pandoc itself, below): a map in the order
-    # of its keys; a whole document is its inlines' text only (no
+    # as pandoc 3.15 (and against pandoc itself, below): a map in its order
+    # (3.14: in the order of its keys); a whole document is its inlines' text only (no
     # MetaString, no MetaBool), but metadata stringified has its strings
     # and booleans too
     assert python_side(every_kind_of_metadata()) == {
-        "whole": "in blmal2body “q”",
-        "metamap": "truein blmafalsel1l2myzs",
-        "meta": {"z": "zs", "b": "true", "m": "mafalsel1l2my", "i": "in ", "k": "bl"},
+        "whole": "mal2in blbody “q”",
+        "metamap": "zstruemymafalsel1l2in bl",
+        "meta": {"z": "zs", "b": "true", "m": "mymafalsel1l2", "i": "in ", "k": "bl"},
         "blocks": ["body “q”"],
     }
 

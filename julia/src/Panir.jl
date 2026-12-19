@@ -13,6 +13,9 @@ Panir.serialize(doc)
 module Panir
 
 import JSON
+# metadata keeps its fields in the order they were added, as pandoc-types 1.24's
+# MetaFields
+using OrderedCollections: OrderedDict
 using PrecompileTools: @setup_workload, @compile_workload
 
 "Any node of pandoc's AST: a constructor (`Str`, `Para`, ...) or a product (`Attr`, ...)."
@@ -33,6 +36,6 @@ include("options.jl")
 include("precompile.jl")
 
 export Node, ASTDecodeError, ASTTypeError, ASTDepthError, Context, Conversion, walk!, skip_children!, check_unique, run_filter, stringify, inlines, blocks, truthy, lookup, items,
-    inlines_of, blocks_of, to_roman_numeral, lua_number, Options, to_data, yaml_block, yaml_filter
+    inlines_of, blocks_of, to_roman_numeral, lua_number, Options, to_data, yaml_block, yaml_filter, OrderedDict
 
 end

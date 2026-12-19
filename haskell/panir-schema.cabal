@@ -18,7 +18,7 @@ executable panir-schema
                     containers,
                     directory,
                     filepath,
-                    pandoc-types >=1.23 && <1.24,
+                    pandoc-types >=1.24 && <1.25,
                     QuickCheck >=2.14 && <2.19,
                     template-haskell,
                     text

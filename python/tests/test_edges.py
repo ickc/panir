@@ -32,13 +32,13 @@ from panir import (
     Table,
 )
 
-VERSION = '"pandoc-api-version":[1,23,1,2]'
+VERSION = '"pandoc-api-version":[1,24]'
 
 
 def nested(depth, leaf):
     for _ in range(depth):
         leaf = {"t": "Emph", "c": [leaf]}
-    return {"pandoc-api-version": [1, 23, 1, 2], "meta": {}, "blocks": [{"t": "Para", "c": [leaf]}]}
+    return {"pandoc-api-version": [1, 24], "meta": {}, "blocks": [{"t": "Para", "c": [leaf]}]}
 
 
 def table(width):
@@ -226,8 +226,9 @@ def test_a_list_functions_nodes_may_hold_its_list():
     assert A.dumps(doc).count("Emph") == 1
 
 
-def test_metadata_is_walked_in_the_order_of_its_keys():
-    # as pandoc's Map; a function that counts its calls depends on it
+def test_metadata_is_walked_in_its_order():
+    # as pandoc's (pandoc-types 1.24: the order the fields were added); a
+    # function that counts its calls depends on it
     seen = []
     f = Filter()
 
@@ -238,7 +239,7 @@ def test_metadata_is_walked_in_the_order_of_its_keys():
     doc = Pandoc(meta={"zzz": A.MetaInlines(Str("z")), "mmm": A.MetaInlines(Str("m"))})
     doc.meta["aaa"] = A.MetaInlines(Str("a"))
     f(doc)
-    assert seen == ["a", "m", "z"]
+    assert seen == ["z", "m", "a"]
 
 
 def test_a_function_that_removes_a_later_key():

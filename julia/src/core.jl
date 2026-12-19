@@ -135,9 +135,9 @@ function _decode(::Type{Vector{T}}, j) where {T}
     T[_at(T, x, i - 1) for (i, x) in enumerate(j)]
 end
 
-function _decode(::Type{Dict{String, T}}, j) where {T}
+function _decode(::Type{OrderedDict{String, T}}, j) where {T}
     j isa AbstractDict || throw(_Bad("an object", j))
-    Dict{String, T}(String(k) => _at(T, x, String(k)) for (k, x) in j)
+    OrderedDict{String, T}(String(k) => _at(T, x, String(k)) for (k, x) in j)
 end
 
 function _decode(::Type{Union{Nothing, T}}, j) where {T}
@@ -275,7 +275,7 @@ _encode(x::Float64) = isfinite(x) ? x : isnan(x) ? nothing : x > 0 ? "+inf" : "-
 _encode(x::String) = isvalid(x) ? x : throw(ArgumentError(
     "a string that isn't valid UTF-8: $(repr(x))"))
 _encode(x::Vector) = Any[_encode(y) for y in x]
-_encode(x::Dict) = Dict{String, Any}(k => _encode(v) for (k, v) in x)
+_encode(x::AbstractDict) = OrderedDict{String, Any}(k => _encode(v) for (k, v) in x)
 _encode(x::Tuple) = Any[_encode(y) for y in x]
 _encode(x::Enum) = Dict{String, Any}("t" => string(x))
 
@@ -344,9 +344,9 @@ function _write_all(io::IO, xs)
 end
 _write(io::IO, xs::Union{Vector, Tuple}) = _write_all(io, xs)
 
-function _write(io::IO, d::Dict)
+function _write(io::IO, d::OrderedDict)
     write(io, '{')
-    for (i, k) in enumerate(sort!(collect(keys(d))))  # as pandoc's Map
+    for (i, k) in enumerate(keys(d))  # in its order, as pandoc's
         i > 1 && write(io, ',')
         _write(io, k)
         write(io, ':')
@@ -413,7 +413,7 @@ end
 _own(::Type{T}, x) where {T} = convert(T, x)
 _own(::Type{Vector{T}}, xs::AbstractVector) where {T} = T[_own(T, x) for x in xs]
 _own(::Type{Vector{T}}, x) where {T} = convert(Vector{T}, x)  # (a string, a node: new)
-_own(::Type{Dict{String, T}}, d::AbstractDict) where {T} = Dict{String, T}(String(k) => _own(T, v) for (k, v) in d)
+_own(::Type{OrderedDict{String, T}}, d::AbstractDict) where {T} = OrderedDict{String, T}(String(k) => _own(T, v) for (k, v) in d)
 _own(::Type{Union{Nothing, T}}, x) where {T} = x === nothing ? nothing : _own(T, x)
 _own(::Type{T}, x::Tuple) where {T <: Tuple} = T(Tuple(_own(fieldtype(T, i), x[i]) for i in 1:fieldcount(T)))
 # attributes: pairs, or a Dict, in the order of its keys (Lua's table of

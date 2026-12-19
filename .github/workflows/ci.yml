@@ -266,7 +266,7 @@ jobs:
           cd "$RUNNER_TEMP/try" && node --version
           node --input-type=module -e '
             import { applyFilter, parse, serialize, Str } from "panir"; import { runFilter } from "panir/node";
-            const doc = parse(JSON.stringify({ "pandoc-api-version": [1, 23, 1, 2], meta: {}, blocks: [{ t: "Para", c: [{ t: "Str", c: "ok" }] }] }));
+            const doc = parse(JSON.stringify({ "pandoc-api-version": [1, 24], meta: {}, blocks: [{ t: "Para", c: [{ t: "Str", c: "ok" }] }] }));
             const out = serialize(applyFilter(doc, { Str: (s, ctx) => Str(s.text.toUpperCase() + ctx.where) }));
             if (!out.includes("OKblocks[0].content[0]") || typeof runFilter !== "function") process.exit(1);
             console.log(out)'

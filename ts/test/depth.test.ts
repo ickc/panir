@@ -25,7 +25,7 @@ function deepJSON(n: number, kind: "div" | "table"): unknown {
                             [[ATTR, 0, [], [[ATTR, [cell]]]]], [ATTR, []]] };
     }
   }
-  return { "pandoc-api-version": [1, 23, 1, 2], meta: { k: { t: "MetaBlocks", c: [b] } }, blocks: [b] };
+  return { "pandoc-api-version": [1, 24], meta: { k: { t: "MetaBlocks", c: [b] } }, blocks: [b] };
 }
 
 const ORDERS = ["typewise", "topdown", "bottomup"] as const;
@@ -63,7 +63,7 @@ test("deeper than the stack: panir's errors, not the engine's", () => {
   const n = 40_000;
   const json = deepJSON(n, "div");
   // (JSON.stringify can't write it)
-  const text = `{"pandoc-api-version":[1,23,1,2],"meta":{},"blocks":[${'{"t":"Div","c":[["",[],[]],['.repeat(n)}` +
+  const text = `{"pandoc-api-version":[1,24],"meta":{},"blocks":[${'{"t":"Div","c":[["",[],[]],['.repeat(n)}` +
     `{"t":"Para","c":[]}${"]]}".repeat(n)}]}`;
   const decode = (e: unknown) => e instanceof ASTDecodeError && /nested less deeply/.test(e.message);
   assert.throws(() => parse(text), decode);

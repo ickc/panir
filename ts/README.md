@@ -131,7 +131,7 @@ later) and anything else pandoc could not read are errors there, with the
 same path:
 
 ```ts
-assert.throws(() => parse('{"pandoc-api-version":[1,23,1,2],"meta":{},"blocks":[{"t":"Para","c":[{"t":"Str","c":42}]}]}'), {
+assert.throws(() => parse('{"pandoc-api-version":[1,24],"meta":{},"blocks":[{"t":"Para","c":[{"t":"Str","c":42}]}]}'), {
   name: "ASTDecodeError",
   message: "blocks[0].content[0].text: expected a string, got 42",
 });
@@ -503,9 +503,9 @@ checked (`serialize`, constructors).
   original whose output depends on it isn't deterministic, and a port
   can't reproduce it; here a map is an object, whose keys come in
   JavaScript's order: those that are array indices (`"9"`, `"10"`) first,
-  in numeric order, then the others in the order pandoc's JSON has them
-  (sorted, by code point), keys added later after them (sort the entries
-  for pandoc's order always).
+  in numeric order, then the others in pandoc's order (since pandoc 3.15,
+  the order the fields were added: as the document gives them), keys added
+  later after them.
 - **Writing metadata** (Lua's `meta.x = v`): the metadata is a plain
   object, whose fields don't convert what is put there: `fromPlain(v)`
   converts a plain value as Lua does (a string is a `MetaString`, a

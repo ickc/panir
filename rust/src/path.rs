@@ -3,8 +3,8 @@
 //! address, which stays where it was: a node in a list is in the list's
 //! buffer, which only that list's own walk moves, and it has stopped.
 
+use indexmap::IndexMap;
 use std::any::TypeId;
-use std::collections::BTreeMap;
 
 use crate::Text;
 
@@ -126,7 +126,7 @@ impl Path {
 
     pub(crate) fn map<T: 'static>(
         &mut self,
-        m: &BTreeMap<Text, T>,
+        m: &IndexMap<Text, T>,
         each: impl Fn(&mut Self, &T) -> bool,
     ) -> bool {
         m.iter().any(|(k, x)| {

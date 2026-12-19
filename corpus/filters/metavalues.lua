@@ -31,6 +31,8 @@ local function value(v)
   end
 end
 
+-- (a map's keys in its order, as panir walks it: Lua's pairs has none, so
+-- the document gives them sorted, and sorting gives its order)
 local function sorted_keys(map)
   local ks = {}
   for k in pairs(map) do ks[#ks + 1] = k end

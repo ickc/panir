@@ -93,6 +93,24 @@ since, the review (ickc/panir#3 to #5) and the filter collection's gaps
 
 ### Changed, breaking
 
+- **pandoc-types 1.24 (pandoc 3.15): metadata keeps its order.** A
+  document is `pandoc-api-version` 1.24 (1.23 is refused, as 1.22 was
+  before). `Meta` and a `MetaMap`'s content keep their fields in the order
+  they were added, as pandoc 3.15's `MetaFields`: read in the JSON's
+  order, written in theirs, walked and stringified in it (no longer by
+  key); a key set again keeps its place, a new one goes last.
+  - Rust: `panir::MetaFields<V>`, an `IndexMap` (`Deref`, re-exported as
+    `panir::IndexMap`) whose `==` and hash take the order into account
+    and whose `remove` keeps the others' order; `Meta` was a `BTreeMap`.
+    New dependency: `indexmap`.
+  - Julia: an `OrderedDict` (exported; `OrderedCollections`, a new
+    dependency); it was a `Dict`. A `Dict` given where metadata goes is
+    still converted, in its own (arbitrary) order; `to_data` gives an
+    `OrderedDict`.
+  - Python: a `dict`, as before, now walked and stringified in its order.
+  - TypeScript: an object, as before, now walked and stringified in its
+    order, which JavaScript gives with keys that are array indices (`"2"`,
+    `"10"`) first.
 - Python: to a type checker `Meta` is the map a filter's metadata function
   is given and `doc.meta` is (`NodeDict[MetaValue, ...]`), which converts
   plain values put into it, no longer `dict[str, MetaValue]`: in a function

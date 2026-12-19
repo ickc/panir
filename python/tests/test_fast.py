@@ -32,7 +32,7 @@ def test_as_the_slow_way(j):
 
 
 def test_what_the_fast_reader_leaves_to_the_slow_one():
-    head = '{"pandoc-api-version":[1,23,1,2],"meta":{},"blocks":['
+    head = '{"pandoc-api-version":[1,24],"meta":{},"blocks":['
     # an error has its path
     with pytest.raises(ASTDecodeError) as e:
         A.loads(head + '{"t":"Para","c":[{"t":"Str","c":42}]}]}')
@@ -45,12 +45,12 @@ def test_what_the_fast_reader_leaves_to_the_slow_one():
     for text in (
         head + '{"t":"Para","c":[{"c":"x","t":"Str","extra":1}]}]}',
         head + '{"t":"Header","c":[1,["",[],[]],[]],"x":{"t":"Bogus"}}]}',
-        '{"t":"Str","pandoc-api-version":[1,23,1,2],"meta":{},"blocks":[]}',
+        '{"t":"Str","pandoc-api-version":[1,24],"meta":{},"blocks":[]}',
     ):
         assert A.loads(text) == Pandoc.from_json(json.loads(text))
     # a metadata key that is a node's
     tricky = (
-        '{"pandoc-api-version":[1,23,1,2],"meta":{"c":{"t":"MetaBool","c":false},'
+        '{"pandoc-api-version":[1,24],"meta":{"c":{"t":"MetaBool","c":false},'
         '"t":{"t":"MetaMap","c":{"c":{"t":"MetaBool","c":true},"t":{"t":"MetaString","c":"Str"}}}},'
         '"blocks":[]}'
     )
@@ -83,7 +83,7 @@ def test_the_collector_is_as_it_was():
     A.loads(A.dumps(doc))
     assert gc.isenabled()
     with pytest.raises(ASTDecodeError):
-        A.loads('{"pandoc-api-version":[1,23,1,2],"meta":{},"blocks":[7]}')
+        A.loads('{"pandoc-api-version":[1,24],"meta":{},"blocks":[7]}')
     assert gc.isenabled()
     gc.disable()
     try:

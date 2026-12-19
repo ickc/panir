@@ -116,7 +116,7 @@ class Gen:
         if "maybe" in ty:
             return f"Union{{Nothing, {self.jl(ty['maybe'])}}}"
         if "map" in ty:
-            return f"Dict{{{self.jl(ty['map'][0])}, {self.jl(ty['map'][1])}}}"
+            return f"OrderedDict{{{self.jl(ty['map'][0])}, {self.jl(ty['map'][1])}}}"
         if "tuple" in ty:
             return f"Tuple{{{', '.join(self.jl(t) for t in ty['tuple'])}}}"
         raise ValueError(ty)

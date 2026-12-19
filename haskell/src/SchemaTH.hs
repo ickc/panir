@@ -86,10 +86,11 @@ describeType :: Type -> Q (Value, [Name])
 describeType ty = case ty of
   AppT ListT t -> wrap1 "list" t
   AppT (ConT m) t | nameBase m == "Maybe" -> wrap1 "maybe" t
-  AppT (AppT (ConT m) k) v | nameBase m == "Map" -> do
-    (k', r1) <- describeType k
-    (v', r2) <- describeType v
-    pure (object ["map" .= [k', v']], r1 ++ r2)
+  -- pandoc-types 1.24's MetaFields: Text keys, in the order they were added
+  -- (every map of the schema is so)
+  AppT (ConT m) v | nameBase m == "MetaFields" -> do
+    (v', r) <- describeType v
+    pure (object ["map" .= [object ["prim" .= ("string" :: String)], v']], r)
   _ | (TupleT n, args) <- splitApp ty, n == length args, n > 1 -> do
     (ts, refs) <- unzip <$> mapM describeType args
     pure (object ["tuple" .= ts], concat refs)

@@ -27,7 +27,7 @@ requirements:
   run:
     - python >=${{ python_min }}
     # major.minor of schema/pandoc-ast.json's pandoc-api-version
-    - pandoc-api 1.23.*
+    - pandoc-api 1.24.*
 
 tests:
   - python:

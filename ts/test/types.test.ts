@@ -13,7 +13,7 @@ import type { Block, Filter, Inline, Meta, MetaValue, Pandoc, PlainValue, Row } 
 import type { runFilter } from "../src/node.ts";
 
 const doc = (): Pandoc => parse(serialize({
-  "pandoc-api-version": [1, 23, 1], meta: {}, blocks: [Header(1, [Str("a")]), Para([Emph([Str("b")])])],
+  "pandoc-api-version": [1, 24], meta: {}, blocks: [Header(1, [Str("a")]), Para([Emph([Str("b")])])],
 } as Pandoc));
 
 test("constructors take their fields' types", () => {

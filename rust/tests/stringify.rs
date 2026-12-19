@@ -9,7 +9,7 @@ use std::process::{Command, Stdio};
 
 /// Metadata of every kind, its keys not in order, and in maps; quotes,
 /// notes, citations, code, math, raw breaks.
-const MADE: &str = r#"{"pandoc-api-version":[1,23,1,2],"meta":{
+const MADE: &str = r#"{"pandoc-api-version":[1,24],"meta":{
 "z":{"t":"MetaString","c":"zs"},
 "b":{"t":"MetaBool","c":true},
 "m":{"t":"MetaMap","c":{"y":{"t":"MetaString","c":"my"},"a":{"t":"MetaInlines","c":[{"t":"Str","c":"ma"}]},
@@ -47,16 +47,16 @@ end
 
 #[test]
 fn metadata_of_every_kind() {
-    // a map in the order of its keys; a whole document is its inlines'
+    // a map in its order (pandoc 3.15; 3.14: of its keys); a whole document is its inlines'
     // text only (no MetaString, no MetaBool), but metadata stringified has
     // its strings and booleans too
     let doc = from_str(&MADE.replace('\n', "")).unwrap();
     assert_eq!(
         ours(&doc),
         json!({
-            "whole": "in blmal2body “q”cite cox‘s’",
-            "metamap": "truein blmafalsel1l2myzs",
-            "meta": {"z": "zs", "b": "true", "m": "mafalsel1l2my", "i": "in ", "k": "bl"},
+            "whole": "mal2in blbody “q”cite cox‘s’",
+            "metamap": "zstruemymafalsel1l2in bl",
+            "meta": {"z": "zs", "b": "true", "m": "mymafalsel1l2", "i": "in ", "k": "bl"},
             "blocks": ["body “q”", "cite cox‘s’"],
         })
     );

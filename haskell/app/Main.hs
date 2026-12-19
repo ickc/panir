@@ -23,7 +23,6 @@ module Main (main) where
 import qualified Data.Aeson as Aeson
 import qualified Data.ByteString.Char8 as B8
 import qualified Data.ByteString.Lazy.Char8 as BL8
-import qualified Data.Map as M
 import qualified Data.Text as T
 import System.Directory (createDirectoryIfMissing)
 import System.Environment (getArgs)
@@ -34,6 +33,7 @@ import Test.QuickCheck.Gen (unGen)
 import Test.QuickCheck.Random (mkQCGen)
 import Text.Pandoc.Arbitrary ()
 import Text.Pandoc.Definition
+import qualified Text.Pandoc.MetaFields as MF
 
 import SchemaTH (schemaOf)
 
@@ -53,8 +53,8 @@ main = do
 document :: Gen Pandoc
 document = do
   Pandoc (Meta meta) blocks <- arbitrary
-  extra <- M.fromList <$> listOf ((,) <$> key <*> metaValue 2)
-  pure (Pandoc (Meta (M.union meta extra)) blocks)
+  extra <- MF.fromList <$> listOf ((,) <$> key <*> metaValue 2)
+  pure (Pandoc (Meta (MF.union meta extra)) blocks)
 
 metaValue :: Int -> Gen MetaValue
 metaValue n = frequency $
@@ -64,7 +64,7 @@ metaValue n = frequency $
   , (2, MetaBlocks <$> resize 2 arbitrary)
   ] ++ if n <= 0 then [] else
   [ (2, MetaList <$> resize 3 (listOf (metaValue (n - 1))))
-  , (2, MetaMap . M.fromList <$> resize 3 (listOf ((,) <$> key <*> metaValue (n - 1))))
+  , (2, MetaMap . MF.fromList <$> resize 3 (listOf ((,) <$> key <*> metaValue (n - 1))))
   ]
 
 key :: Gen T.Text

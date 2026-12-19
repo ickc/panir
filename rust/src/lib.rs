@@ -11,7 +11,7 @@
 //! use panir::{Block, Inline, Pandoc};
 //!
 //! let doc: Pandoc = panir::from_str(
-//!     r#"{"pandoc-api-version":[1,23,1],"meta":{},"blocks":[{"t":"Para","c":[{"t":"Str","c":"hi"}]}]}"#,
+//!     r#"{"pandoc-api-version":[1,24],"meta":{},"blocks":[{"t":"Para","c":[{"t":"Str","c":"hi"}]}]}"#,
 //! ).unwrap();
 //! assert_eq!(doc.blocks, vec![Block::Para(vec![Inline::Str("hi".into())])]);
 //! ```
@@ -22,6 +22,7 @@ mod attr;
 mod filter;
 mod generated;
 mod meta;
+mod metafields;
 mod options;
 mod path;
 mod stringify;
@@ -34,7 +35,10 @@ struct Readme;
 
 pub use filter::{Conversion, Ctx, Filter, FilterError, Order, Walkable, apply, apply_with};
 pub use generated::*;
+/// The map a [`MetaFields`] is (re-exported, so that its version is panir's).
+pub use indexmap::{self, IndexMap};
 pub use meta::{blocks_of, given, inlines_of, into_items, items, lookup, truthy};
+pub use metafields::MetaFields;
 pub use options::{Options, ToData, to_data, yaml_block, yaml_filter};
 pub use stringify::{Stringify, lua_number, stringify, to_roman_numeral};
 pub use text::Text;
@@ -46,12 +50,12 @@ use std::io::{Read, Write};
 /// [`from_reader`], a document that couldn't be read).
 ///
 /// ```
-/// let e = panir::from_str(r#"{"pandoc-api-version":[1,23,1],"meta":{},"blocks":[{"t":"Para","c":7}]}"#)
+/// let e = panir::from_str(r#"{"pandoc-api-version":[1,24],"meta":{},"blocks":[{"t":"Para","c":7}]}"#)
 ///     .unwrap_err();
 /// assert_eq!(e.path, "blocks[0].c");
 /// assert_eq!(e.message, "invalid type: integer `7`, expected a sequence");
-/// assert_eq!((e.line, e.column), (1, 68));
-/// assert_eq!(e.to_string(), format!("blocks[0].c: {} at line 1 column 68", e.message));
+/// assert_eq!((e.line, e.column), (1, 66));
+/// assert_eq!(e.to_string(), format!("blocks[0].c: {} at line 1 column 66", e.message));
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Error {
@@ -690,7 +694,7 @@ impl<A: Json, B: Json> Json for (A, B) {
     }
 }
 
-impl<V: Json> Json for std::collections::BTreeMap<Text, V> {
+impl<V: Json> Json for MetaFields<V> {
     fn json(&self, out: &mut String) {
         out.push('{');
         for (i, (key, value)) in self.iter().enumerate() {

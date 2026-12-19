@@ -64,7 +64,7 @@ fn doubles_read_exactly() {
         "3.9473684210526314e-2",
     ] {
         let doc = format!(
-            r#"{{"pandoc-api-version":[1,23,1,2],"meta":{{}},"blocks":[{{"t":"Table","c":[["",[],[]],[null,[]],[[{{"t":"AlignDefault"}},{{"t":"ColWidth","c":{width}}}]],[["",[],[]],[]],[],[["",[],[]],[]]]}}]}}"#
+            r#"{{"pandoc-api-version":[1,24],"meta":{{}},"blocks":[{{"t":"Table","c":[["",[],[]],[null,[]],[[{{"t":"AlignDefault"}},{{"t":"ColWidth","c":{width}}}]],[["",[],[]],[]],[],[["",[],[]],[]]]}}]}}"#
         );
         assert_eq!(to_string(&from_str(&doc).unwrap()), doc);
     }
@@ -87,13 +87,13 @@ fn json_path(p: &serde_json::Value) -> String {
 #[test]
 fn contents_before_tag() {
     // pandoc writes "t" first; other tools may not (sorted keys)
-    let doc = r#"{"pandoc-api-version":[1,23,1],"meta":{},"blocks":[{"c":[{"c":42,"t":"Str"}],"t":"Para"}]}"#;
+    let doc = r#"{"pandoc-api-version":[1,24],"meta":{},"blocks":[{"c":[{"c":42,"t":"Str"}],"t":"Para"}]}"#;
     let e = from_str(doc).unwrap_err();
     // the whole path, through each level read out of order
     assert_eq!(e.path, "blocks[0].c[0].c");
     assert_eq!(e.message, "invalid type: integer `42`, expected a string");
     // where the reader was: at the end of the outer node's tag
-    assert_eq!((e.line, e.column), (1, 88));
+    assert_eq!((e.line, e.column), (1, 86));
     // and the next document's error has its own path
     let e = from_str(&doc.replace("42", "\"x\"").replace("\"Para\"", "\"Parx\"")).unwrap_err();
     assert_eq!(e.path, "blocks[0]");

@@ -104,7 +104,7 @@ class Gen:
         if "maybe" in ty:
             return f"Option<{self.rust(ty['maybe'])}>"
         if "map" in ty:
-            return f"BTreeMap<{self.rust(ty['map'][0])}, {self.rust(ty['map'][1])}>"
+            return f"MetaFields<{self.rust(ty['map'][1])}>"
         if "tuple" in ty:
             return f"({', '.join(self.rust(t) for t in ty['tuple'])})"
         raise ValueError(ty)
@@ -116,7 +116,7 @@ class Gen:
         if "list" in r:
             return "Vec::new()"
         if "map" in r:
-            return "BTreeMap::new()"
+            return "MetaFields::new()"
         if "ref" in r:
             t = self.types[r["ref"]]
             if t["kind"] == "enum":
@@ -694,10 +694,9 @@ HEADER = """\
 
 use serde::de;
 use serde::{{Deserialize, Deserializer, Serialize, Serializer}};
-use std::collections::BTreeMap;
 use std::hash::Hash;
 
-use crate::Text;
+use crate::{{MetaFields, Text}};
 
 """
 

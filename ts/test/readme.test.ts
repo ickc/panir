@@ -56,7 +56,7 @@ assert.throws(() => Para([Str("a"), Div("x") as never]), {
 // #endregion
 
 // #region README
-assert.throws(() => parse('{"pandoc-api-version":[1,23,1,2],"meta":{},"blocks":[{"t":"Para","c":[{"t":"Str","c":42}]}]}'), {
+assert.throws(() => parse('{"pandoc-api-version":[1,24],"meta":{},"blocks":[{"t":"Para","c":[{"t":"Str","c":42}]}]}'), {
   name: "ASTDecodeError",
   message: "blocks[0].content[0].text: expected a string, got 42",
 });

@@ -1,6 +1,6 @@
 [workspace]
 name = "panir"
-channels = ["conda-forge"]
+channels = ["conda-forge", "https://prefix.dev/pandoc-forge"]
 platforms = ["linux-64", "linux-aarch64", "osx-64", "osx-arm64", "win-64"]
 
 [dependencies]
@@ -11,8 +11,9 @@ ruff = "*"
 pyright = "*"
 # pyright runs on it (unconstrained, the solver may pick a Node too old for it)
 nodejs = "26.*"
-# as pins.env's PANDOC_VERSION: the tests ask this pandoc
-pandoc = "3.14.*"
+# as pins.env's PANDOC_VERSION: the tests ask this pandoc (conda-forge lags
+# pandoc's releases; pandoc-forge has them)
+pandoc = { version = "3.15.*", channel = "https://prefix.dev/pandoc-forge" }
 
 [feature.py311.dependencies]
 python = "3.11.*"
