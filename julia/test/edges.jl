@@ -1,6 +1,6 @@
 # The edges: what a review and fuzzing against pandoc found (fuzz/).
 
-const VERSION_ = "\"pandoc-api-version\":[1,23,1,2]"
+const VERSION_ = "\"pandoc-api-version\":[1,24]"
 table(width) = "{$VERSION_,\"meta\":{},\"blocks\":[{\"t\":\"Table\",\"c\":[[\"\",[],[]],[null,[]]," *
     "[[{\"t\":\"AlignDefault\"},{\"t\":\"ColWidth\",\"c\":$width}]],[[\"\",[],[]],[]],[],[[\"\",[],[]],[]]]}]}"
 width(doc) = doc.blocks[1].col_specs[1].width.width
@@ -62,7 +62,7 @@ end
     @test Core.eval(m, :(Meta.parse("1 + 1"))) == :(1 + 1)
     @test Core.eval(m, :(Period === Dates.Period))
     @test Core.eval(m, :(Panir.Period)) isa Panir.ListNumberDelim
-    @test Panir.Meta === Dict{String, MetaValue}
+    @test Panir.Meta === OrderedDict{String, MetaValue}
 end
 
 module EdgeFilters
@@ -179,9 +179,12 @@ end
     @test collect(keys(doc.meta)) == ["a"]
 end
 
-@testset "stringify goes through a map in the order of its keys" begin
-    meta = Dict{String, MetaValue}(k => MetaString(k) for k in split("theta alpha epsilon gamma zeta eta delta beta"))
-    @test stringify(meta) == "alphabetadeltaepsilonetagammathetazeta"
+@testset "stringify goes through a map in its order" begin
+    # (pandoc 3.15's: the order the fields were added)
+    meta = OrderedDict{String, MetaValue}(k => MetaString(k) for k in split("theta alpha epsilon gamma zeta eta delta beta"))
+    @test stringify(meta) == "thetaalphaepsilongammazetaetadeltabeta"
+    @test stringify(Pandoc(; meta = meta)) == ""
+    @test stringify(MetaMap(; content = meta)) == "thetaalphaepsilongammazetaetadeltabeta"
 end
 
 # A long list whose nodes are deleted, kept, replaced by one and by several

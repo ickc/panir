@@ -107,7 +107,7 @@ and `blocks("...")` build such lists. To parse markup, use libpandoc
 Reading JSON reports the path of what's wrong:
 
 ```python
->>> loads('{"pandoc-api-version":[1,23,1,2],"meta":{},"blocks":[{"t":"Para","c":[{"t":"Str","c":42}]}]}')
+>>> loads('{"pandoc-api-version":[1,24],"meta":{},"blocks":[{"t":"Para","c":[{"t":"Str","c":42}]}]}')
 ASTDecodeError: blocks[0].content[0].text: expected a string, got 42
 ```
 
@@ -437,9 +437,9 @@ value is a node, a `MetaValue`, holding what Lua gives in a field
   (`bad argument #1 to 'for iterator'`; checked with pandoc 3.14). Lua
   gives a map's entries in no order, another on each run, so an original
   whose output depends on it isn't deterministic, and a port can't
-  reproduce it; here a map is a `dict`, in the order pandoc's JSON has
-  its keys (sorted, by code point), keys added later after them, in the
-  order added (`sorted(v.content.items())` for pandoc's order always).
+  reproduce it; here a map is a `dict`, in pandoc's order (since pandoc
+  3.15, the order the fields were added: as the document gives them),
+  keys added later after them.
 - **Writing metadata** (Lua's `meta.x = v`): setting a field converts a
   plain value as Lua does (`from_python`): a string is a `MetaString`, a
   bool a `MetaBool`, a number a `MetaString` of it, an inline or a list of

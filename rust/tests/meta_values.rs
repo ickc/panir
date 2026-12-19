@@ -5,16 +5,17 @@
 
 use panir::{Block, Ctx, Filter, Inline, Meta, MetaValue, Order, Pandoc, apply};
 
-/// `title: a`, `l: [x, drop]`, `m: {k: true}`, and a paragraph `b`.
+/// `l: [x, drop]`, `m: {k: true}`, `title: a`, in that order, and a
+/// paragraph `b`.
 fn doc() -> Pandoc {
     let mut doc = Pandoc::new(vec![Block::Para(vec!["b".into()])]);
     let inl = |s: &str| MetaValue::MetaInlines(vec![s.into()]);
-    doc.meta.insert("title".into(), inl("a"));
     doc.meta
         .insert("l".into(), MetaValue::MetaList(vec![inl("x"), inl("drop")]));
     let mut m = Meta::new();
     m.insert("k".into(), MetaValue::MetaBool(true));
     doc.meta.insert("m".into(), MetaValue::MetaMap(m));
+    doc.meta.insert("title".into(), inl("a"));
     doc
 }
 
@@ -79,7 +80,7 @@ fn calls(order: Order) -> String {
 #[test]
 fn in_each_order() {
     // typewise: after every inline, before the metadata's function; the
-    // fields in key order
+    // fields in their order
     assert_eq!(
         calls(Order::Typewise),
         "Str:x Str:drop Str:a Str:b MetaInlines:x MetaInlines:drop MetaList:x \

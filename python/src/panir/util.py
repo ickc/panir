@@ -101,8 +101,8 @@ def _text(value: Any, out: list[str], inlines_only: bool) -> None:
             _text(x, out, inlines_only)
         return
     if isinstance(value, dict):
-        for k in sorted(value):  # (pandoc's Map: in the order of its keys)
-            _text(value[k], out, inlines_only)
+        for x in value.values():  # (in the map's order, as pandoc's)
+            _text(x, out, inlines_only)
         return
     if not isinstance(value, Node):
         return

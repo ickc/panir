@@ -89,7 +89,9 @@ field is set:
   Dict("title" => "T"))`, `MetaList`, `MetaMap`), a string is a
   `MetaString`, a boolean a `MetaBool`, a number a `MetaString` of it, an
   inline or a vector of inlines `MetaInlines`, a block or a vector of
-  blocks `MetaBlocks`, another vector a `MetaList`, a `Dict` a `MetaMap`.
+  blocks `MetaBlocks`, another vector a `MetaList`, a dictionary a
+  `MetaMap` (metadata keeps its order, as pandoc's: an `OrderedDict`, which
+  Panir exports, gives one; a `Dict` has none).
 
 So, as in Lua, a lone string is split into words, and a string among
 others is one `Str`: `Para("a b")` is three inlines, `Para("a b", "c")` two.
@@ -347,7 +349,7 @@ value is a node, a `MetaValue`, holding what Lua gives in a field
 | `-M x=text` on the command line; YAML's null, `x:` | `string` | `MetaString`: `text` |
 | `x: true`, `x: false`; `-M x=true` | `boolean` | `MetaBool`: `value` |
 | `x: [a, b]` | `List` | `MetaList`: `content`, `Vector{MetaValue}` |
-| `x: {k: v}` | `table` | `MetaMap`: `content`, a `Dict{String, MetaValue}` |
+| `x: {k: v}` | `table` | `MetaMap`: `content`, an `OrderedDict{String, MetaValue}` |
 | no field | `nil` | `nothing` (`get(meta, "x", nothing)`) |
 
 `pandoc.utils.type(v) == "Inlines"` is `v isa MetaInlines`, or a method
@@ -390,12 +392,12 @@ for it (`f(v::MetaInlines) = ...`).
   'for iterator'`; checked with pandoc 3.14), as `v.content` does here.
   Lua gives a map's entries in no order, another on each run, so an
   original whose output depends on it isn't deterministic, and a port
-  can't reproduce it; here a map is a `Dict`, in no order either:
-  `sort!(collect(pairs(m)); by = first)` has pandoc's JSON's (its keys
-  sorted, by code point).
+  can't reproduce it; here a map is an `OrderedDict`, in pandoc's order
+  (since pandoc 3.15, the order the fields were added: as the document
+  gives them), keys added later after them.
 - **Writing metadata** (Lua's `meta.x = v`): setting a field converts a
   plain value as Lua does (above, in "The AST"); reading needs no
-  conversion: a `MetaMap`'s content is a `Dict`, a `MetaList`'s a
+  conversion: a `MetaMap`'s content is an `OrderedDict`, a `MetaList`'s a
   `Vector`, `MetaInlines`' a `Vector{Inline}`.
 - **Lua's tables are references** until pandoc converts the metadata back:
   a table put in two places is two values after (scholarly-metadata merges

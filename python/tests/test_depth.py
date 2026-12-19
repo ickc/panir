@@ -24,7 +24,7 @@ from panir import (
     walk,
 )
 
-V = '"pandoc-api-version":[1,23,1,2]'
+V = '"pandoc-api-version":[1,24]'
 OPEN = {
     "div": ('{"t":"Div","c":[["",[],[]],[', "]]}"),
     # (a table in a table is four levels: Table, TableBody, Row, Cell)
@@ -133,7 +133,7 @@ def _nested_json(count: int) -> dict:
     j: dict = {"t": "Para", "c": [{"t": "Str", "c": "x"}]}
     for _ in range(count):
         j = {"t": "Div", "c": [["", [], []], [j]]}
-    return {"pandoc-api-version": [1, 23, 1, 2], "meta": {}, "blocks": [j]}
+    return {"pandoc-api-version": [1, 24], "meta": {}, "blocks": [j]}
 
 
 @pytest.mark.parametrize("traverse", ["typewise", "topdown", "bottomup"])

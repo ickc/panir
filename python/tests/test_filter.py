@@ -316,4 +316,4 @@ def test_to_python():
 def test_json_text_round_trip():
     d = doc()
     assert A.loads(A.dumps(d)) == d
-    assert json.loads(A.dumps(d))["pandoc-api-version"][:2] == [1, 23]
+    assert json.loads(A.dumps(d))["pandoc-api-version"][:2] == [1, 24]

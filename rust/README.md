@@ -173,7 +173,7 @@ impl Filter for Levels {
 }
 
 let mut doc: Pandoc = panir::from_str(
-    r#"{"pandoc-api-version":[1,23,1],"meta":{},"blocks":[{"t":"Header","c":[1,["",[],[["level","9"]]],[]]}]}"#,
+    r#"{"pandoc-api-version":[1,24],"meta":{},"blocks":[{"t":"Header","c":[1,["",[],[["level","9"]]],[]]}]}"#,
 ).unwrap();
 let e = panir::apply(&mut doc, &mut Levels, None).unwrap_err();
 assert_eq!(e.to_string(), "level 9: not 1 to 6\n  in filter function block, on the Header at blocks[0]");
@@ -416,7 +416,7 @@ value is a node, a `MetaValue`, holding what Lua gives in a field
 | `-M x=text` on the command line; YAML's null, `x:` | `string` | `MetaValue::MetaString(Text)` |
 | `x: true`, `x: false`; `-M x=true` | `boolean` | `MetaValue::MetaBool(bool)` |
 | `x: [a, b]` | `List` | `MetaValue::MetaList(Vec<MetaValue>)` |
-| `x: {k: v}` | `table` | `MetaValue::MetaMap(Meta)`, a `BTreeMap` |
+| `x: {k: v}` | `table` | `MetaValue::MetaMap(Meta)`, a `MetaFields` (an `IndexMap`) |
 | no field | `nil` | `None` (`meta.get("x")`) |
 
 `pandoc.utils.type(v)` is a `match` on the variants (`v.tag()` names them:
@@ -464,12 +464,12 @@ value is a node, a `MetaValue`, holding what Lua gives in a field
   (`bad argument #1 to 'for iterator'`; checked with pandoc 3.14). Lua
   gives a map's entries in no order, another on each run, so an original
   whose output depends on it isn't deterministic, and a port can't
-  reproduce it; here a map is a `BTreeMap`, its keys in order (by byte,
-  which is by code point), as pandoc's JSON has them, keys added later
-  too.
+  reproduce it; here a map is a `MetaFields`, in pandoc's order (since
+  pandoc 3.15, the order the fields were added: as the document gives
+  them), keys added later after them.
 - **Writing metadata** (Lua's `meta.x = v`): `meta.insert("x".into(),
   v.into())` converts a plain value as Lua does (below, in "Types");
-  reading needs no conversion: a `MetaMap`'s content is a `BTreeMap`, a
+  reading needs no conversion: a `MetaMap`'s content is a `MetaFields` (an `IndexMap`), a
   `MetaList`'s a `Vec`, `MetaInlines`' a `Vec<Inline>`.
 - **Lua's tables are references** until pandoc converts the metadata back:
   a table put in two places is two values after (scholarly-metadata merges

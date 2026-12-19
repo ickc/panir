@@ -296,11 +296,11 @@ end
     end
 end
 
-# The metadata of every kind, its keys out of order, and in maps.
+# The metadata of every kind, its keys not sorted, and in maps.
 every_kind_of_metadata() = Pandoc(Para("body", LineBreak(), Quoted(DoubleQuote, Str("q")));
-    meta = Dict{String, MetaValue}(
+    meta = OrderedDict{String, MetaValue}(
         "z" => MetaString("zs"), "b" => MetaBool(true),
-        "m" => MetaMap(; content = Dict{String, MetaValue}("y" => MetaString("my"), "a" => MetaInlines(Str("ma")),
+        "m" => MetaMap(; content = OrderedDict{String, MetaValue}("y" => MetaString("my"), "a" => MetaInlines(Str("ma")),
                                                          "f" => MetaBool(false),
                                                          "l" => MetaList(MetaString("l1"), MetaBlocks(Para("l2"))))),
         "i" => MetaInlines(Str("in"), Note(Para("note")), RawInline("html", "<br/>")),
@@ -311,10 +311,11 @@ stringified(d::Pandoc) = Dict("whole" => stringify(d), "metamap" => stringify(d.
                               "blocks" => [stringify(b) for b in d.blocks])
 
 @testset "stringify, as pandoc's Lua pandoc.utils.stringify" begin
-    # a whole document: its inlines' text only (no MetaString, no MetaBool)
+    # a whole document: its inlines' text only (no MetaString, no MetaBool);
+    # a map in its order (pandoc 3.15)
     @test stringified(every_kind_of_metadata()) == Dict(
-        "whole" => "in blmal2body “q”", "metamap" => "truein blmafalsel1l2myzs",
-        "meta" => Dict("z" => "zs", "b" => "true", "m" => "mafalsel1l2my", "i" => "in ", "k" => "bl"),
+        "whole" => "mal2in blbody “q”", "metamap" => "zstruemymafalsel1l2in bl",
+        "meta" => Dict("z" => "zs", "b" => "true", "m" => "mymafalsel1l2", "i" => "in ", "k" => "bl"),
         "blocks" => ["body “q”"])
     # only html's <br, as pandoc
     @test stringify(Inline[Str("a"), RawInline("html", "<br>"), RawInline("html5", "<br>"), RawInline("HTML", "<br>"),

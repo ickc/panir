@@ -48,23 +48,23 @@ function ours(doc: Doc) {
 }
 
 test("stringify, metadata of every kind", () => {
-  // as pandoc 3.14 (and against pandoc itself, below): a map in the order
-  // of its keys; a whole document is its inlines' text only (no
+  // as pandoc 3.15 (and against pandoc itself, below): a map in its order
+  // (3.14: in the order of its keys); a whole document is its inlines' text only (no
   // MetaString, no MetaBool), but metadata stringified has its strings
   // and booleans too
   assert.deepEqual(ours(everyKindOfMetadata()), {
-    whole: "in blmal2body “q”",
-    metamap: "truein blmafalsel1l2myzs",
-    meta: { z: "zs", b: "true", m: "mafalsel1l2my", i: "in ", k: "bl" },
+    whole: "mal2in blbody “q”",
+    metamap: "zstruemymafalsel1l2in bl",
+    meta: { z: "zs", b: "true", m: "mymafalsel1l2", i: "in ", k: "bl" },
     blocks: ["body “q”"],
   });
   // maps with a key t, or blocks, are maps
   const tricky = Pandoc([], { meta: { t: MetaString("T"), blocks: MetaInlines("B"), meta: MetaString("M") } });
-  assert.equal(stringify(tricky.meta), "BMT");
+  assert.equal(stringify(tricky.meta), "TBM");
   assert.equal(stringify(tricky), "B");
   // plain values, as Lua's: given whole, or in lists and maps
   assert.equal(stringify(["x", Str("y"), 1, true]), "xy1true");
-  assert.equal(stringify({ b: "v", a: Str("w") }), "wv");
+  assert.equal(stringify({ b: "v", a: Str("w") }), "vw");
   // what has no inlines has no text; a citation's prefix and suffix are text
   assert.equal(stringify(Attr("i", ["c"], { k: "v" })), "");
   assert.equal(stringify(ListAttributes(3)), "");

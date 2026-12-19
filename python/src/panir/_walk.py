@@ -449,8 +449,9 @@ class _Walker:
                         list.__setitem__(value, i, new)
             return value
         if isinstance(spec, _MapSpec):
-            # in the order of the keys, as pandoc walks its Map
-            for k in sorted(value):
+            # in the map's order, as pandoc walks its metadata (pandoc-types
+            # 1.24: in the order the fields were added)
+            for k in list(value):
                 if k not in value:  # a function removed it
                     continue
                 x = value[k]

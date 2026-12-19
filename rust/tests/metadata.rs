@@ -2,8 +2,6 @@
 //! values, Lua's truth, a lookup through maps, one value or a list, a value
 //! as inlines or blocks; and pandoc.utils.to_roman_numeral.
 
-use std::collections::BTreeMap;
-
 use panir::{
     Block, Inline, Meta, MetaValue, blocks_of, given, inlines, inlines_of, into_items, items,
     lookup, to_roman_numeral, truthy,
@@ -35,12 +33,13 @@ fn metadata_from_plain_values() {
         MetaValue::MetaList(vec![MetaValue::MetaBool(false)])
     );
     // a map of lists of strings in one expression (cito's)
-    let by_property = BTreeMap::from([("cites", vec!["a", "b"]), ("extends", vec![])]);
+    let by_property =
+        std::collections::BTreeMap::from([("cites", vec!["a", "b"]), ("extends", vec![])]);
     let cites: MetaValue = by_property
         .into_iter()
         .map(|(p, keys)| (p, keys.into_iter().collect::<MetaValue>()))
         .collect();
-    let expected = MetaValue::MetaMap(BTreeMap::from([
+    let expected = MetaValue::MetaMap(panir::MetaFields::from([
         (
             "cites".into(),
             MetaValue::MetaList(vec![
@@ -51,7 +50,7 @@ fn metadata_from_plain_values() {
         ("extends".into(), MetaValue::MetaList(vec![])),
     ]));
     assert_eq!(cites, expected);
-    let m: panir::Meta = BTreeMap::from([("k".into(), true.into())]);
+    let m: panir::Meta = panir::MetaFields::from([("k".into(), true.into())]);
     assert_eq!(MetaValue::from(m.clone()), MetaValue::MetaMap(m));
 }
 
@@ -65,7 +64,7 @@ fn lua_truth() {
         MetaValue::MetaInlines(vec![]),
         MetaValue::MetaBlocks(vec![]),
         MetaValue::MetaList(vec![]),
-        MetaValue::MetaMap(BTreeMap::new()),
+        MetaValue::MetaMap(panir::Meta::new()),
     ] {
         assert!(truthy(Some(&v)), "{v:?}");
         assert!(truthy(&v), "{v:?}"); // a value in hand, as an option

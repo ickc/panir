@@ -600,7 +600,7 @@ def invalid_cases(schema: dict, docs: list[dict]) -> list[dict]:
     cases.append(
         {
             "name": "api-version",
-            "why": "pandoc-api-version 1.22 isn't 1.23",
+            "why": "pandoc-api-version 1.22 isn't {}.{}".format(*docs[0]["pandoc-api-version"][:2]),
             "path": ["pandoc-api-version"],
             "json_path": ["pandoc-api-version"],
             "document": doc,

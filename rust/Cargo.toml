@@ -19,6 +19,9 @@ serde = { version = "1", features = ["derive"] }
 # unbounded_depth: serde_json's limit, 128 levels of JSON, is 42 nested divs
 # (a web page's); panir counts the AST's levels itself (MAX_DEPTH).
 serde_json = { version = "1", features = ["raw_value", "float_roundtrip", "unbounded_depth"] }
+# metadata keeps its fields in the order they were added, as pandoc-types
+# 1.24's MetaFields (serde: read in the JSON's order)
+indexmap = { version = "2", features = ["serde"] }
 
 [dev-dependencies]
 # the tests compare an error's path with what tracking every value says

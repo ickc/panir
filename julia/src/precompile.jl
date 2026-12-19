@@ -14,7 +14,7 @@ function _example(T::Type, depth::Int)
         E = eltype(T)
         return depth <= 0 ? E[] : E[_examples(E, depth - 1)...]
     end
-    if T <: Dict
+    if T <: OrderedDict
         V = valtype(T)
         return depth <= 0 ? T() : T(string(i) => x for (i, x) in enumerate(_examples(V, depth - 1)))
     end
@@ -62,8 +62,8 @@ _pc_wrong(s::Str) = 42
         # a filter's run, as run_filter does it
         _run(_pc_str, :typewise, IOBuffer(serialize(d)), IOBuffer(), String["html"], ENV)
         # the errors, shown
-        for bad in ("{", "{\"pandoc-api-version\":[1,23,1,2],\"meta\":{},\"blocks\":[1]}",
-                    "{\"pandoc-api-version\":[1,23,1,2],\"meta\":{},\"blocks\":[{\"t\":\"Para\",\"c\":[{\"t\":\"Str\",\"c\":42}]}]}")
+        for bad in ("{", "{\"pandoc-api-version\":[1,24],\"meta\":{},\"blocks\":[1]}",
+                    "{\"pandoc-api-version\":[1,24],\"meta\":{},\"blocks\":[{\"t\":\"Para\",\"c\":[{\"t\":\"Str\",\"c\":42}]}]}")
             try parse(bad) catch e; sprint(showerror, e) end
         end
         try walk!(_pc_wrong, d) catch e; sprint(showerror, e) end

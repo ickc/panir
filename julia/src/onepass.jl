@@ -72,7 +72,7 @@ function _make(::Type{Vector{E}}, st, x) where {E}
 end
 
 struct _Put{E, S}
-    out::Dict{String, E}
+    out::OrderedDict{String, E}
     st::S
 end
 function (f::_Put{E})(k, x) where {E}
@@ -81,9 +81,9 @@ function (f::_Put{E})(k, x) where {E}
     s
 end
 
-function _make(::Type{Dict{String, E}}, st, x) where {E}
+function _make(::Type{OrderedDict{String, E}}, st, x) where {E}
     StructUtils.structlike(st, x) || throw(_Slow())
-    out = Dict{String, E}()
+    out = OrderedDict{String, E}()
     s = _each(st, _Put(out, st), x)
     out, s
 end

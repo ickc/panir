@@ -176,7 +176,7 @@ def test_attributes_pop_by_key_as_dict():
 
 def test_attributes_are_attributes_however_made():
     j = (
-        '{"pandoc-api-version":[1,23,1,2],"meta":{},'
+        '{"pandoc-api-version":[1,24],"meta":{},'
         '"blocks":[{"t":"Div","c":[["",[],[["k","v"]]],[]]}]}'
     )
     import copy

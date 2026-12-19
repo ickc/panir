@@ -437,8 +437,8 @@ function _value(w::_Walker, x::Vector, parent, field, path)
     x
 end
 
-function _value(w::_Walker, x::Dict, parent, field, path)
-    for k in sort!(collect(keys(x)))  # in key order, as pandoc's Map
+function _value(w::_Walker, x::OrderedDict, parent, field, path)
+    for k in collect(keys(x))  # in its order, as pandoc's
         haskey(x, k) || continue  # a method removed it
         y = x[k]
         if y isa Node  # the map is its container, the key its index
@@ -468,7 +468,7 @@ end
 _holds_nodes(x) = _holds(typeof(x))
 _holds(::Type{<:Node}) = true
 _holds(::Type{Vector{T}}) where {T} = _holds(T)
-_holds(::Type{Dict{K, V}}) where {K, V} = _holds(V)
+_holds(::Type{OrderedDict{K, V}}) where {K, V} = _holds(V)
 _holds(::Type{T}) where {T <: Tuple} = _holds_any(fieldtypes(T)...)
 _holds_any() = false  # (not `any`: this way it is decided as it compiles)
 _holds_any(T, rest...) = _holds(T) || _holds_any(rest...)
@@ -778,13 +778,13 @@ const _QUOTES = Dict(SingleQuote => ("‘", "’"), DoubleQuote => ("“", "”"
 The text of a node or nodes, without markup, as pandoc's Lua
 `pandoc.utils.stringify`: a document's is its inlines' (its metadata's
 too, but no `MetaString` or `MetaBool`); metadata's, or a `MetaValue`'s,
-has its strings and booleans too; maps go in the order of their keys.
+has its strings and booleans too; maps go in their order.
 """
 stringify(x) = (io = IOBuffer(); _text(io, x); String(take!(io)))
 
 _text(io, x::AbstractVector) = foreach(y -> _text(io, y), x)
 _text(io, x::Tuple) = foreach(y -> _text(io, y), x)
-_text(io, x::AbstractDict) = foreach(k -> _text(io, x[k]), sort!(collect(keys(x))))  # as pandoc's Map
+_text(io, x::AbstractDict) = foreach(v -> _text(io, v), values(x))  # in its order, as pandoc's
 _text(io, x) = nothing
 _text(io, x::Union{Str, Code, Math, MetaString}) = print(io, x.text)
 _text(io, ::Union{Space, SoftBreak, LineBreak}) = print(io, " ")
@@ -794,12 +794,12 @@ _text(io, x::Cite) = _text(io, x.content)
 _text(io, x::MetaBool) = print(io, x.value ? "true" : "false")
 # a document's: its inlines' text (pandoc queries it for inlines)
 function _text(io, d::Pandoc)
-    foreach(k -> _inlines_text(io, d.meta[k]), sort!(collect(keys(d.meta))))
+    foreach(v -> _inlines_text(io, v), values(d.meta))
     _text(io, d.blocks)
 end
 _inlines_text(io, x::Union{MetaInlines, MetaBlocks}) = _text(io, x.content)
 _inlines_text(io, x::MetaList) = foreach(y -> _inlines_text(io, y), x.content)
-_inlines_text(io, x::MetaMap) = foreach(k -> _inlines_text(io, x.content[k]), sort!(collect(keys(x.content))))
+_inlines_text(io, x::MetaMap) = foreach(v -> _inlines_text(io, v), values(x.content))
 _inlines_text(io, ::Union{MetaString, MetaBool}) = nothing
 function _text(io, x::Quoted)
     l, r = _QUOTES[x.quote_type]

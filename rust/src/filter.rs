@@ -28,7 +28,7 @@ use std::fmt;
 
 use crate::path::{Locate, Path, Target};
 use crate::{
-    Block, Inline, MAX_DEPTH, Meta, MetaValue, Pandoc, Text, VisitMut, walk_block, walk_inline,
+    Block, Inline, MAX_DEPTH, Meta, MetaValue, Pandoc, VisitMut, walk_block, walk_inline,
     walk_meta_value,
 };
 
@@ -1032,9 +1032,10 @@ fn walk_document<F: Filter + ?Sized>(
         // blocks, lent the metadata
         let Pandoc { meta, blocks, .. } = &mut *doc;
         if !skip_meta {
-            let keys: Vec<Text> = meta.keys().cloned().collect();
-            for k in keys {
-                let Some(mut v) = meta.remove(&k) else {
+            // (by position: each value goes back where it was, so the
+            // fields keep their order)
+            for i in 0..meta.len() {
+                let Some((k, mut v)) = meta.shift_remove_index(i) else {
                     continue;
                 };
                 let mut d = Driver::new(&mut *f, conversion, Some(&*meta), pass, topdown);
@@ -1044,7 +1045,8 @@ fn walk_document<F: Filter + ?Sized>(
                 let itself = failure
                     .as_ref()
                     .is_some_and(|e| e.target == Some(Target::node(&v)));
-                let v: &MetaValue = meta.entry(k).or_insert(v);
+                meta.shift_insert(i, k, v);
+                let v: &MetaValue = &meta[i];
                 if let Some(mut failure) = failure {
                     if itself {
                         failure.target = Some(Target::node(v));

@@ -10,7 +10,7 @@
     end
 end
 
-meta_of(pairs...) = Dict{String, MetaValue}(pairs...)
+meta_of(pairs...) = OrderedDict{String, MetaValue}(pairs...)
 
 @testset "metadata as plain data" begin
     meta = meta_of(

@@ -1,9 +1,7 @@
 {
  "pandoc-api-version": [
   1,
-  23,
-  1,
-  2
+  24
  ],
  "root": "Pandoc",
  "types": [

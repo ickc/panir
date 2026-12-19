@@ -7,7 +7,8 @@ use panir::{
 };
 use std::collections::HashSet;
 
-const DOC: &str = r#"{"pandoc-api-version":[1,23,1,2],"meta":{},"blocks":[{"t":"Para","c":[{"t":"Str","c":"hi"}]}]}"#;
+const DOC: &str =
+    r#"{"pandoc-api-version":[1,24],"meta":{},"blocks":[{"t":"Para","c":[{"t":"Str","c":"hi"}]}]}"#;
 
 #[test]
 fn from_bytes_and_readers() {
@@ -44,11 +45,11 @@ fn an_errors_path_is_empty_for_the_document_never_a_dot() {
     for (json, path) in [
         ("[]", ""),
         (
-            "{\"pandoc-api-version\":[1,23],\"meta\":{},\"blocks\":7}",
+            "{\"pandoc-api-version\":[1,24],\"meta\":{},\"blocks\":7}",
             "blocks",
         ),
         (
-            "{\"pandoc-api-version\":[1,23],\"meta\":[],\"blocks\":[]}",
+            "{\"pandoc-api-version\":[1,24],\"meta\":[],\"blocks\":[]}",
             "meta",
         ),
     ] {
@@ -64,16 +65,16 @@ fn an_errors_path_is_empty_for_the_document_never_a_dot() {
 fn every_document_has_a_version_pandoc_reads() {
     assert_eq!(Pandoc::default().api_version(), PANDOC_API_VERSION);
     assert_eq!(from_str(DOC).unwrap().api_version(), PANDOC_API_VERSION);
-    let old = DOC.replace("[1,23,1,2]", "[1,22,2]");
-    let short = DOC.replace("[1,23,1,2]", "[]");
+    let old = DOC.replace("[1,24]", "[1,22,2]");
+    let short = DOC.replace("[1,24]", "[]");
     for json in [&old, &short] {
         // through serde too, not only from_str
         let e = serde_json::from_str::<Pandoc>(json).unwrap_err();
-        assert!(e.to_string().starts_with("expected 1.23.*, got"), "{e}");
+        assert!(e.to_string().starts_with("expected 1.24.*, got"), "{e}");
         assert_eq!(from_str(json).unwrap_err().path, "pandoc-api-version");
     }
-    // another 1.23 is kept as it was
-    let other = DOC.replace("[1,23,1,2]", "[1,23]");
+    // another 1.24 is kept as it was
+    let other = DOC.replace("[1,24]", "[1,24,0]");
     assert_eq!(to_string(&from_str(&other).unwrap()), other);
 }
 
@@ -133,7 +134,7 @@ fn a_document_visited() {
 #[test]
 fn lists_are_read_to_their_length() {
     let doc = format!(
-        r#"{{"pandoc-api-version":[1,23,1,2],"meta":{{}},"blocks":[{}]}}"#,
+        r#"{{"pandoc-api-version":[1,24],"meta":{{}},"blocks":[{}]}}"#,
         [r#"{"t":"Para","c":[{"t":"Str","c":"a"},{"t":"Space"},{"t":"Emph","c":[{"t":"Str","c":"b"},{"t":"Space"},{"t":"Str","c":"c"}]},{"t":"Space"},{"t":"Str","c":"d"}]}"#; 5]
             .join(",")
     );
@@ -222,7 +223,7 @@ fn raw_nodes_in_luas_order() {
     let doc = Pandoc::new(vec![Block::raw("html", "<hr/>")]);
     assert_eq!(
         to_string(&doc),
-        r#"{"pandoc-api-version":[1,23,1,2],"meta":{},"blocks":[{"t":"RawBlock","c":["html","<hr/>"]}]}"#
+        r#"{"pandoc-api-version":[1,24],"meta":{},"blocks":[{"t":"RawBlock","c":["html","<hr/>"]}]}"#
     );
 }
 

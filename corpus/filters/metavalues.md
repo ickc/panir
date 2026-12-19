@@ -1,12 +1,12 @@
 ---
-title: A title
+abstract: |
+  Some words.
 flag: true
 list: [keep, drop, two, true]
 map:
-  inner: [drop, x]
   b: false
-abstract: |
-  Some words.
+  inner: [drop, x]
+title: A title
 ---
 
 Body words

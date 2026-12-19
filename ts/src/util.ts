@@ -69,24 +69,14 @@ function isMetaMap(obj: Record<string, unknown>): boolean {
   return true;
 }
 
-/** The keys of a map in the order of pandoc's Map: by code point. */
-export function sortedKeys(obj: object): string[] {
-  return Object.keys(obj).sort(byCodePoint);
-}
-
-function byCodePoint(a: string, b: string): number {
-  const n = Math.min(a.length, b.length);
-  for (let i = 0; i < n; i++) {
-    const x = a.charCodeAt(i);
-    const y = b.charCodeAt(i);
-    if (x === y) continue;
-    // UTF-16 puts the surrogates, which make the code points above U+FFFF,
-    // below U+E000..U+FFFF
-    const sx = x >= 0xd800 && x <= 0xdfff;
-    const sy = y >= 0xd800 && y <= 0xdfff;
-    return sx === sy ? x - y : sx ? 1 : -1;
-  }
-  return a.length - b.length;
+/**
+ * The keys of a map in its order, as pandoc's (pandoc-types 1.24: the order
+ * the fields were added). A JavaScript object puts the keys that are array
+ * indices ("0", "42") first, in numeric order, so a map read from JSON has
+ * those first.
+ */
+export function mapKeys(obj: object): string[] {
+  return Object.keys(obj);
 }
 
 /**
@@ -135,7 +125,7 @@ function text(x: unknown, out: string[], inlinesOnly: boolean): void {
     // metadata, or another map (as Lua takes a table: metadata); a
     // product, or a document: its fields, in order
     const product = isMetaMap(node) ? undefined : productOf(node);
-    for (const y of product ? fields(node, product) : sortedKeys(node).map((k) => node[k])) text(y, out, inlinesOnly);
+    for (const y of product ? fields(node, product) : mapKeys(node).map((k) => node[k])) text(y, out, inlinesOnly);
     return;
   }
   switch (t) {
@@ -186,7 +176,7 @@ function fields(node: Record<string, unknown>, name: string): unknown[] {
     const v = node[f.name];
     if (typeof v !== "object" || v === null || !holdsNodes(f.type)) continue;
     if (!Array.isArray(v) && "map" in resolve(f.type)) {
-      for (const k of sortedKeys(v)) out.push((v as Record<string, unknown>)[k]);
+      for (const k of mapKeys(v)) out.push((v as Record<string, unknown>)[k]);
     } else {
       out.push(v);
     }

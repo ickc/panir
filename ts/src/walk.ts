@@ -16,7 +16,7 @@ import {
 } from "./core.ts";
 import type { Path, TypeExpr } from "./core.ts";
 import { Conversion } from "./conversion.ts";
-import { copy, sortedKeys } from "./util.ts";
+import { copy, mapKeys } from "./util.ts";
 import { SCHEMA } from "./schema.ts";
 import type {
   ASTNode, Block, Blocks, FilterTypes, Inline, Inlines, Meta, MetaValueInit, Pandoc,
@@ -638,7 +638,7 @@ class Walker {
       const obj = v as Record<string, unknown>;
       const item = resolve(r.map[1]);
       const nodes = "ref" in item && tables().types.get(item.ref)!.kind !== "enum";
-      for (const k of sortedKeys(obj)) {
+      for (const k of mapKeys(obj)) {
         if (!Object.hasOwn(obj, k)) continue; // a function removed it
         let y;
         if (nodes) {

@@ -43,7 +43,7 @@ end
 Metadata as plain data, as a filter reads its options: a `MetaBool` a
 `Bool`, a `MetaString` a `String`, `MetaInlines` and `MetaBlocks` their
 text (`stringify`), a `MetaList` a `Vector{Any}`, a `MetaMap` (or the
-metadata, or `Options`) a `Dict{String, Any}` (panflute's
+metadata, or `Options`) an `OrderedDict{String, Any}` (panflute's
 `get_metadata(builtin=True)`). Nothing is guessed: text stays text, `"10"`
 too (`lua_number` reads a number).
 """
@@ -52,7 +52,7 @@ to_data(v::MetaString) = v.text
 to_data(v::Union{MetaInlines, MetaBlocks}) = stringify(v)
 to_data(v::MetaList) = Any[to_data(x) for x in v.content]
 to_data(v::MetaMap) = to_data(v.content)
-to_data(m::AbstractDict) = Dict{String, Any}(k => to_data(x) for (k, x) in m)
+to_data(m::AbstractDict) = OrderedDict{String, Any}(k => to_data(x) for (k, x) in m)
 
 """
     Options(meta, name, header = nothing)
@@ -82,12 +82,14 @@ Panir.number(options, "width")  # 0.4, from "0.4"
 ```
 """
 struct Options <: AbstractDict{String, MetaValue}
-    values::Dict{String, MetaValue}
+    values::OrderedDict{String, MetaValue}
+    # (any dictionary: OrderedDict doesn't convert an unordered one itself)
+    Options(values::AbstractDict) = new(OrderedDict{String, MetaValue}(values))
 end
 
 function Options(meta::AbstractDict, name::AbstractString, header::Union{Nothing, AbstractDict} = nothing)
     defaults = get(meta, name, nothing)
-    values = defaults isa MetaMap ? copy(defaults.content) : Dict{String, MetaValue}()
+    values = defaults isa MetaMap ? copy(defaults.content) : OrderedDict{String, MetaValue}()
     header === nothing || merge!(values, header)
     Options(values)
 end

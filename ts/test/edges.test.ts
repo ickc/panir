@@ -12,7 +12,7 @@ import {
 } from "../src/index.ts";
 import type { Filter, Inline } from "../src/index.ts";
 
-const VERSION = `"pandoc-api-version":[1,23,1,2]`;
+const VERSION = `"pandoc-api-version":[1,24]`;
 const table = (width: string) =>
   `{${VERSION},"meta":{},"blocks":[{"t":"Table","c":[["",[],[]],[null,[]],` +
   `[[{"t":"AlignDefault"},{"t":"ColWidth","c":${width}}]],[["",[],[]],[]],[],[["",[],[]],[]]]}]}`;
@@ -121,7 +121,7 @@ test("doubles that are not finite, as pandoc writes them", () => {
 test("a document too deep for the call stack is an error of the AST", () => {
   let j: unknown = { t: "Str", c: "x" };
   for (let i = 0; i < 20000; i++) j = { t: "Emph", c: [j] };
-  const doc = { "pandoc-api-version": [1, 23, 1, 2], meta: {}, blocks: [{ t: "Para", c: [j] }] };
+  const doc = { "pandoc-api-version": [1, 24], meta: {}, blocks: [{ t: "Para", c: [j] }] };
   assert.throws(() => fromJSON(doc), (e: unknown) => e instanceof ASTDecodeError && /nested/.test(e.message));
   let node: Inline = Str("x");
   for (let i = 0; i < 20000; i++) node = { t: "Emph", content: [node] };
@@ -162,15 +162,17 @@ test("a node returned twice is two nodes", () => {
   assert.deepEqual(doc.blocks, [Para([Str("d"), Str("e")])]);
 });
 
-test("metadata is walked in the order of its keys, by code point", () => {
-  // as pandoc's Map; a function that counts its calls depends on it
+test("metadata is walked in its order, array indices first", () => {
+  // as pandoc's (pandoc-types 1.24: the order the fields were added), but a
+  // JavaScript object puts the keys that are array indices first, in numeric
+  // order; a function that counts its calls depends on it
   const seen: string[] = [];
   const doc = Pandoc([], { meta: { zzz: MetaInlines("z"), "10": MetaInlines("ten"), "2": MetaInlines("two") } });
   doc.meta["aaa"] = MetaInlines("a");
   doc.meta["\u{1f600}"] = MetaInlines("astral");
   doc.meta["～"] = MetaInlines("bmp");
   applyFilter(doc, { Str: (s) => { seen.push(s.text); } });
-  assert.deepEqual(seen, ["ten", "two", "a", "z", "bmp", "astral"]);
+  assert.deepEqual(seen, ["two", "ten", "z", "a", "astral", "bmp"]);
 });
 
 test("a list function's nodes may hold its list", () => {
