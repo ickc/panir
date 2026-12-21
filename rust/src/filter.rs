@@ -72,8 +72,15 @@ pub enum Order {
 /// the output format's name (what pandoc passes a JSON filter), and, when
 /// known, the input and output formats with extensions, the reader's and
 /// the writer's options, whether pandoc's sandbox is on, and the
-/// conversion's options (defaults-file keys).
+/// conversion's options (defaults-file keys). More may be known later, so
+/// make one from the default and set what is known:
+///
+/// ```
+/// let mut conversion = panir::Conversion::default();
+/// conversion.format = Some("html".into());
+/// ```
 #[derive(Clone, Debug, Default, PartialEq)]
+#[non_exhaustive]
 pub struct Conversion {
     /// The output format's name, e.g. `html5`.
     pub format: Option<String>,
@@ -354,6 +361,7 @@ impl<'a> Ctx<'a> {
 ///   in filter function inline, on the Str at blocks[2].content[0]
 /// ```
 #[derive(Debug)]
+#[non_exhaustive]
 pub struct FilterError {
     /// The node's path from the document, in pandoc's Lua field names, as
     /// panir's other languages write it (`blocks[2].content[0]`; `meta.title`;
@@ -984,7 +992,9 @@ impl Walkable for Pandoc {
         f: &mut F,
         conversion: &Conversion,
     ) -> Result<(), FilterError> {
+        let version = self.api_version.clone();
         let failure = walk_document(self, f, conversion);
+        self.api_version = version; // (a function may have made another document)
         error_in(self, "", failure)
     }
 }

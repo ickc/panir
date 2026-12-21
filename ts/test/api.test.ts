@@ -13,7 +13,7 @@ import {
   applyFilter, ASTDecodeError, ASTDepthError, ASTError, ASTTypeError, Attr, BulletList, Caption, Cell, check, Cite,
   Citation, Code, CodeBlock, Div, Emph, fromJSON, Header, LineBlock, Link, MetaBool, MetaInlines, MetaList,
   MetaString, Note, Pandoc, Para, parse, Plain, Row, Space, Str, Strong, Table, TableBody, TableHead,
-  toJSON, walk, checkUnique,
+  toJSON, walk, checkUnique, copy, equal, serialize,
 } from "../src/index.ts";
 import type {
   ASTNode, Block, Context, Filter, Inline, JSONValue, Meta, MetaValue, Traverse, WalkedContext,
@@ -399,4 +399,21 @@ test("checkUnique finds a node in two places", () => {
   // a node with nothing in it can't change: one Space in two places is fine
   const sp = Space();
   checkUnique(Para([Str("a"), sp, Str("b"), sp]));
+});
+
+test("a document keeps the version it was read with", () => {
+  const old = `{"pandoc-api-version":[1,23,1,2],"meta":{},"blocks":[]}`;
+  const doc = parse(old);
+  assert.deepEqual(doc.apiVersion, [1, 23, 1, 2]);
+  assert.equal(serialize(doc), old);
+  assert.equal(serialize(copy(doc)), old);
+  assert.ok(equal(doc, Pandoc([]))); // whatever their versions
+  assert.ok(!equal(doc, Pandoc(["x"])));
+  assert.equal(parse(serialize(Pandoc([]))).apiVersion, undefined);
+  assert.throws(() => serialize({ ...doc, apiVersion: [1, 22] }), { name: "ASTTypeError", message: /apiVersion: expected 1\.23\.\* or 1\.24\.\*/ });
+  // a filter's new document has the old one's
+  for (const traverse of ["typewise", "topdown", "bottomup"] as const) {
+    const out = applyFilter(parse(old), { traverse, Pandoc: () => Pandoc(["new"]) });
+    assert.deepEqual([out.apiVersion, out.blocks.length], [[1, 23, 1, 2], 1]);
+  }
 });

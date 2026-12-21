@@ -8,6 +8,11 @@ export const PANDOC_API_VERSION = [1, 24] as const;
 export interface Pandoc {
   meta: Meta;
   blocks: Block[];
+  /**
+   * The document's `pandoc-api-version` where it isn't `PANDOC_API_VERSION`: the
+   * one it was read with. It is written with it, as each pandoc reads its own.
+   */
+  apiVersion?: readonly number[];
 }
 
 export type Meta = Record<string, MetaValue | undefined>;

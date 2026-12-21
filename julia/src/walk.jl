@@ -476,7 +476,7 @@ _holds(::Type) = false
 
 function _children(w::_Walker, x::T; skip::Union{Nothing, Symbol} = nothing,
                    after::Union{Nothing, Symbol} = nothing, then = nothing) where {T <: Node}
-    for f in fieldnames(T)
+    for f in _names(T)
         f === skip && continue
         v = getfield(x, f)
         if _holds_nodes(v)
@@ -662,7 +662,10 @@ end
 function _root(s::_Walk, d::Pandoc)
     w = _walker(s, d, 0xff, 0x00)
     r, skip = _call(w, d)
-    r === nothing ? (d, skip) : (_replacement(w, d, r), skip)
+    r === nothing && return d, skip
+    new = _replacement(w, d, r)
+    new.api_version = d.api_version  # (the pandoc that gave `d` reads it)
+    new, skip
 end
 
 # The metadata method; whether to skip what is in the metadata.
@@ -806,7 +809,7 @@ function _text(io, x::Quoted)
     print(io, l); _text(io, x.content); print(io, r)
 end
 function _text(io, x::T) where {T <: Node}
-    for f in fieldnames(T)
+    for f in _names(T)
         f === :attr || _text(io, getfield(x, f))
     end
 end

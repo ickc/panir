@@ -140,6 +140,8 @@ class Gen:
         o.append(
             f"/// The pandoc-types API version these types are for.\n"
             f"pub const PANDOC_API_VERSION: [i64; {len(api)}] = {api!r};\n\n"
+            f"/// The versions whose JSON is the same, which are read.\n"
+            f"pub(crate) const READS: &[[i64; 2]] = &{self.schema['reads']!r};\n\n"
         )
         for t in self.schema["types"]:
             getattr(self, t["kind"])(t)
@@ -361,6 +363,8 @@ class Gen:
         fields = t["fields"]
         derive_serde = encoding in ("object", "root")
         derives = ["Debug", "Clone", "PartialEq", "Eq", "Hash"]
+        if encoding == "root":  # (these ignore the version: below)
+            derives = ["Debug", "Clone"]
         if derive_serde:
             derives += ["Serialize", "Deserialize"]
         for f in fields:
@@ -388,6 +392,17 @@ class Gen:
         o.append("}\n\n")
         if derive_serde:
             o.append(f"crate::object!({name});\n\n")
+        if encoding == "root":
+            eq = " && ".join(f"self.{ident(f['name'])} == other.{ident(f['name'])}" for f in fields)
+            hashes = "".join(f"        self.{ident(f['name'])}.hash(h);\n" for f in fields)
+            o.append(
+                "/// The same document, whatever its version ([`Pandoc::api_version`]).\n"
+                f"impl PartialEq for {name} {{\n    fn eq(&self, other: &Self) -> bool {{\n"
+                f"        {eq}\n    }}\n}}\n\n"
+                f"impl Eq for {name} {{}}\n\n"
+                f"impl Hash for {name} {{\n    fn hash<H: std::hash::Hasher>(&self, h: &mut H) {{\n"
+                f"{hashes}    }}\n}}\n\n"
+            )
         if self.has_default(t):
             o.append(
                 f"impl Default for {name} {{\n    fn default() -> Self {{\n        {name} {{\n"

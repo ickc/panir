@@ -39,6 +39,28 @@ META = textwrap.dedent("""
 """)
 
 
+# What the functions for lists are given, annotated with the public names.
+LISTS = textwrap.dedent("""
+    from panir import Blocks, Filter, Inlines, Para, Str
+
+    f = Filter()
+
+    @f.on_inlines
+    def words(xs: Inlines) -> Inlines:
+        xs.append("a string converts")
+        xs.append(Para("x"))
+        return xs
+
+    @f.on_blocks
+    def paragraphs(bs: Blocks) -> None:
+        bs.append(Str("x"))
+        bs.append(1)
+
+    held: Inlines = Para("x").content
+    also: Blocks = [Para("x")]
+""")
+
+
 def pyright(tmp_path, sample):
     """pyright's findings on a sample: (line, severity, the message's first line)."""
     (tmp_path / "sample.py").write_text(sample)
@@ -65,6 +87,12 @@ def pyright(tmp_path, sample):
 @pytest.mark.skipif(shutil.which("pyright") is None, reason="needs pyright")
 def test_pyright_takes_plain_values_into_annotated_metadata(tmp_path):
     assert [(line, severity) for line, severity, _ in pyright(tmp_path, META)] == [(10, "error")]
+
+
+@pytest.mark.skipif(shutil.which("pyright") is None, reason="needs pyright")
+def test_pyright_knows_the_lists_functions_are_given(tmp_path):
+    found = [(line, severity) for line, severity, _ in pyright(tmp_path, LISTS)]
+    assert found == [(8, "error"), (14, "error"), (17, "error")]
 
 
 @pytest.mark.skipif(shutil.which("pyright") is None, reason="needs pyright")

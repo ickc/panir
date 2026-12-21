@@ -898,6 +898,10 @@ function applyOne(target: unknown, filter: Filter, conversion: Conversion): unkn
     if (!isNodeOf(root, r)) {
       throw wrongStraight(fn, Array.isArray(r) ? `one ${root} (this position holds one)` : `a ${root}`, r, []);
     }
+    // a new document keeps the version: the pandoc that gave the old one reads it
+    const made = r as Pandoc;
+    if (d.apiVersion === undefined) delete made.apiVersion;
+    else made.apiVersion = d.apiVersion;
     return [r, w.skipped];
   };
   const meta = (d: Pandoc): [unknown, boolean] => straight(

@@ -13,11 +13,21 @@ since, the review (ickc/panir#3 to #5) and the filter collection's gaps
 
 ### Added
 
+- **Every pandoc 3.** Documents of pandoc-types 1.23 (pandoc 3.0 to 3.14)
+  are read as 1.24's (pandoc 3.15) are, their JSON being the same. A document
+  has the version it was read with (`api_version`, TypeScript `apiVersion`,
+  Rust `api_version()` and `set_api_version`) and is written with it; a
+  document a filter makes in its place gets it too; `==` ignores it.
+- **Python: `Inlines` and `Blocks`**, the types of what `on_inlines` and
+  `on_blocks` functions are given, for annotations (as `Meta`).
+- **Julia: public names declared** (Julia 1.11's `public`), those reached as
+  `Panir.X`: `parse`, `serialize`, `fromjson`, `tojson`, `handoff`, ...
 - **Optional Rust JSON codec for Python.** `panir[rust]` adds the matching
   `panir-rust` extension for whole documents. `panir.active_backend()`
   reports the codec. `panir.backend(...)` and
-  `PANIR_BACKEND` select `python`, `rust` or `auto`. Nodes and filters
-  remain Python objects.
+  `PANIR_BACKEND` select `python`, `rust` or `auto`; under `auto` an
+  extension that can't be used (of another version, say) is a warning, and
+  Python's codec is used. Nodes and filters remain Python objects.
 
 - **A filter's options from a code block's YAML header** (panflute's
   `yaml_filter`), without a YAML library: pandoc reads the header, as a
@@ -100,8 +110,7 @@ since, the review (ickc/panir#3 to #5) and the filter collection's gaps
 ### Changed, breaking
 
 - **pandoc-types 1.24 (pandoc 3.15): metadata keeps its order.** A
-  document is `pandoc-api-version` 1.24 (1.23 is refused, as 1.22 was
-  before). `Meta` and a `MetaMap`'s content keep their fields in the order
+  new document is `pandoc-api-version` 1.24. `Meta` and a `MetaMap`'s content keep their fields in the order
   they were added, as pandoc 3.15's `MetaFields`: read in the JSON's
   order, written in theirs, walked and stringified in it (no longer by
   key); a key set again keeps its place, a new one goes last.
@@ -125,10 +134,12 @@ since, the review (ickc/panir#3 to #5) and the filter collection's gaps
   plain dict annotated `Meta` no longer checks: annotate it `dict[str,
   MetaValue]`, or give it to `Pandoc(meta=...)` as it is. Nothing changes
   when running.
-- Rust: `Conversion` has the public fields `writer_options` and `sandbox`:
-  a struct literal without `..Conversion::default()` doesn't compile
-  (make it with `Conversion::from_context`, `from_parts`, or with
-  `..Default::default()`).
+- Rust: `Conversion` has the public fields `writer_options` and `sandbox`,
+  and may have more later: it is `#[non_exhaustive]`, so no struct literal
+  makes one. Make it with `Conversion::from_context`, `from_parts` or
+  `default()`, and set its fields. `Error` and `FilterError` are
+  `#[non_exhaustive]` too.
+- Rust: `==` and the hash of two `Pandoc`s ignore their versions.
 - Rust: `apply` and `apply_with` return `Result<(), FilterError>`; the
   `Filter` methods `inlines`, `blocks`, `meta` and `pandoc` return
   `Option<()>`; a filter's order is a value (`fn order(&self) -> Order`);

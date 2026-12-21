@@ -11,10 +11,13 @@ libpandoc's bindings, unchanged.
 
 | language | status | package |
 |---|---|---|
-| Python | working | [`python/`](python/): `panir` on PyPI (not yet published) |
-| Rust | prototype | [`rust/`](rust/): crate `panir` |
-| TypeScript | prototype | [`ts/`](ts/): npm `panir`, browser and Node.js |
-| Julia | prototype | [`julia/`](julia/): `Panir.jl` |
+| Python | alpha | [`python/`](python/): `panir` on PyPI (not yet published) |
+| Rust | alpha | [`rust/`](rust/): crate `panir` |
+| TypeScript | alpha | [`ts/`](ts/): npm `panir`, browser and Node.js |
+| Julia | alpha | [`julia/`](julia/): `Panir.jl` |
+
+Alpha: complete, and tested against pandoc in every language, but its API may
+still change ([versions](#versions)).
 
 Python also has an [optional Rust JSON codec](python-rust/). Install
 `panir[rust]` for the same Python nodes and filters with native document
@@ -85,10 +88,28 @@ refused or accepted. What a language can't hold it refuses, with the path:
 in JavaScript, an integer beyond 2^53.
 - **Each language** generates declarations only (classes, fields, encodings)
   and has a small hand-written, generic runtime that reads them. Nothing in a
-  runtime names a pandoc type, except helpers like `stringify`.
+  runtime names a pandoc type, except helpers like `stringify` (and the
+  document, for its version).
 
 When pandoc-types changes: bump `pins.env`, run `scripts/generate.sh`, and
 read the diff.
+
+## Versions
+
+**pandoc.** Every pandoc 3: its documents are pandoc-types 1.23 (pandoc 3.0
+to 3.14) or 1.24 (3.15), whose JSON is the same. A document keeps the version
+it was read with (`api_version`; TypeScript `apiVersion`) and is written with
+it, a filter's new document too, since a pandoc refuses one newer than its
+own. A document made from nothing is 1.24: set it to `(1, 23)` to give it to
+an earlier pandoc. Any other version is refused. A later pandoc-types is
+added to those read if its JSON holds theirs; otherwise it takes a new minor
+version of panir.
+
+**panir.** One version for every language. While it is 0.x, a new minor
+version (0.3) may break what used the last one, a patch (0.2.1) doesn't, and
+[`CHANGELOG.md`](CHANGELOG.md) says what breaks. What it holds to is what
+the READMEs and the public names' documentation say; names starting with an
+underscore are nobody's.
 
 ## Layout
 

@@ -404,6 +404,9 @@ def main() -> None:
     version = subprocess.run([PANDOC, "--version"], capture_output=True, text=True).stdout.split(
         "\n"
     )[0]
+    # this pandoc's version of pandoc-types: an older one refuses the schema's
+    empty = subprocess.run([PANDOC, "-t", "json"], input="", capture_output=True, text=True).stdout
+    _SCHEMA["pandoc-api-version"] = json.loads(empty)["pandoc-api-version"]
     cmds = language_commands()
     langs = {name: cmds[name] for name in args.langs.split(",") if name}
     checker = Checker(langs, args.jobs)

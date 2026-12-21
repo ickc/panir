@@ -17,11 +17,9 @@ fn doc() -> Pandoc {
 
 #[test]
 fn the_conversion() {
-    let c = Conversion {
-        format: Some("html5".into()),
-        input_format: Some("commonmark_x-smart".into()),
-        ..Conversion::default()
-    };
+    let mut c = Conversion::default();
+    c.format = Some("html5".into());
+    c.input_format = Some("commonmark_x-smart".into());
     let mut seen = Seen::default();
     apply_with(&mut doc(), &mut seen, &c).unwrap();
     assert_eq!(seen.0, Some((Some("html5".into()), c)));
@@ -88,18 +86,15 @@ fn from_the_context() {
     });
     let options = serde_json::json!({"to": "html5", "sandbox": true});
     let c = Conversion::from_context(&context, Some(options.clone()));
-    assert_eq!(
-        c,
-        Conversion {
-            format: Some("html5".into()),
-            input_format: Some("commonmark_x-smart".into()),
-            output_format: Some("html5+smart".into()),
-            reader_options: Some(serde_json::json!({"tab-stop": 3})),
-            writer_options: Some(serde_json::json!({"number-sections": true})),
-            options: Some(options),
-            sandbox: Some(true),
-        }
-    );
+    let mut all = Conversion::default();
+    all.format = Some("html5".into());
+    all.input_format = Some("commonmark_x-smart".into());
+    all.output_format = Some("html5+smart".into());
+    all.reader_options = Some(serde_json::json!({"tab-stop": 3}));
+    all.writer_options = Some(serde_json::json!({"number-sections": true}));
+    all.options = Some(options);
+    all.sandbox = Some(true);
+    assert_eq!(c, all);
     let mut told = context.clone();
     told["sandbox"] = false.into();
     assert_eq!(Conversion::from_context(&told, None).sandbox, Some(false));
@@ -108,13 +103,9 @@ fn from_the_context() {
         &serde_json::json!({"format": "latex", "input-format": ""}),
         None,
     );
-    assert_eq!(
-        old,
-        Conversion {
-            format: Some("latex".into()),
-            ..Conversion::default()
-        }
-    );
+    let mut latex = Conversion::default();
+    latex.format = Some("latex".into());
+    assert_eq!(old, latex);
 }
 
 /// JSON after the document is an error, not a panic (found by fuzzing).
@@ -206,11 +197,9 @@ impl Filter for Outer {
 
 #[test]
 fn a_walk_inside_a_function_knows_the_conversion() {
-    let c = Conversion {
-        format: Some("html".into()),
-        input_format: Some("org".into()),
-        ..Conversion::default()
-    };
+    let mut c = Conversion::default();
+    c.format = Some("html".into());
+    c.input_format = Some("org".into());
     let mut d = Pandoc::new(vec![Block::Div(Box::new(panir::Div {
         attr: panir::Attr::default(),
         content: vec![Block::Para(inlines("a"))],

@@ -3,7 +3,7 @@
 use super::*;
 
 pub(super) const SCHEMA_ID: &str =
-    "38630774b01cdf6a8c64dbbcab80ea5abd01a4867954ef291d389dad86b4bd60";
+    "0aab2c6b88a1046a2c9558c6ef4adf1e8a4ad98ac99ecf6ab61e093b40841268";
 
 #[pyclass(frozen, module = "_panir_rust")]
 pub(super) struct Codec {
@@ -228,12 +228,15 @@ impl Bridge for panir::Pandoc {
         match self {
             x => {
                 let ctor = &cx.codec.Pandoc;
-                ctor.make(
-                    cx,
-                    [
-                        x.meta.to_py(cx, ctor.specs[0].bind(cx.py))?,
-                        x.blocks.to_py(cx, ctor.specs[1].bind(cx.py))?,
-                    ],
+                crate::version_to_py(
+                    x,
+                    ctor.make(
+                        cx,
+                        [
+                            x.meta.to_py(cx, ctor.specs[0].bind(cx.py))?,
+                            x.blocks.to_py(cx, ctor.specs[1].bind(cx.py))?,
+                        ],
+                    )?,
                 )
             }
         }
@@ -248,6 +251,7 @@ impl Bridge for panir::Pandoc {
                     &obj.getattr(intern!(cx.py, "blocks"))?,
                 )?);
                 doc.meta = Bridge::from_py(cx, &obj.getattr(intern!(cx.py, "meta"))?)?;
+                crate::version_from_py(&mut doc, obj)?;
                 doc
             });
         }

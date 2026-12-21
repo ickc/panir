@@ -43,11 +43,15 @@ def bridge(t: dict, members: dict[str, tuple[str, str]]) -> str:
             ctor = f"cx.codec.{cls}"
             pattern = "x" if product else f"Self::{cls}" + ("(x)" if n else "")
             call = f"ctor.make(cx,[{','.join(values)}])"
+            if cls == "Pandoc":
+                call = f"crate::version_to_py(x,{call}?)"
             read.append(f"{pattern} => {{let ctor=&{ctor}; {call}}},")
             if cls == "Pandoc":
-                # api_version is private. Python normalizes it to the pinned version.
                 assert fields == ["meta", "blocks"]
-                expr = f"{{let mut doc=Self::new({getters[1]});doc.meta={getters[0]};doc}}"
+                expr = (
+                    f"{{let mut doc=Self::new({getters[1]});doc.meta={getters[0]};"
+                    "crate::version_from_py(&mut doc,obj)?;doc}"
+                )
             elif product or n > 1:
                 args = ",".join(f"{ident(f)}:{g}" for f, g in zip(fields, getters))
                 expr = f"panir::{cls}{{{args}}}"

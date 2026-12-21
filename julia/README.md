@@ -568,4 +568,4 @@ strings and booleans too; `to_roman_numeral` is its
 `pandoc.utils.to_roman_numeral`, and `lua_number` Lua's `tonumber` on
 text.
 
-Status: a prototype.
+Status: alpha ([versions](https://github.com/ickc/panir#versions)).

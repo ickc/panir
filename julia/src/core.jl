@@ -49,6 +49,23 @@ function Base.showerror(io::IO, e::ASTTypeError)
     isempty(e.method) || print(io, "\n  returned by ", e.method)
 end
 
+# A node's fields as pandoc has them: a document's version is not one.
+_names(T) = fieldnames(T)
+_names(::Type{Pandoc}) = (:meta, :blocks)
+_count(T) = fieldcount(T)
+_count(::Type{Pandoc}) = 2
+
+# Whether a document's "pandoc-api-version" is one whose JSON is Panir's.
+_readable(v) = v isa Union{AbstractVector, Tuple} && length(v) >= 2 && all(n -> n isa Integer, v) &&
+               any(r -> v[1] == r[1] && v[2] == r[2], _READS)
+_versions() = join(("$(r[1]).$(r[2]).*" for r in _READS), " or ")
+
+function Base.setproperty!(d::Pandoc, f::Symbol, x)
+    f === :api_version || return setfield!(d, f, convert(fieldtype(Pandoc, f), x))
+    _readable(x) || throw(ArgumentError("api_version: expected $(_versions()), got $x"))
+    setfield!(d, f, Tuple{Vararg{Int}}(x))
+end
+
 # A value, as an error says what it got.
 function _got(x)
     x isa Node && return x isa Union{_SUMS...} ? "$(nameof(typeof(x))) ($(_article(_sumname(supertype(typeof(x))))))" :
@@ -173,12 +190,14 @@ function _decode(::Type{T}, j) where {T <: Node}
     if enc === :root
         j isa AbstractDict || throw(_Bad("an object (Pandoc)", j))
         v = get(j, "pandoc-api-version", nothing)
-        want = PANDOC_API_VERSION
-        if !(v isa AbstractVector && length(v) >= 2 && v[1] == want[1] && v[2] == want[2])
-            e = _Bad("pandoc-api-version $(want[1]).$(want[2]).*", v)
+        if !_readable(v)
+            e = _Bad("pandoc-api-version " * _versions(), v)
             push!(e.path, "pandoc-api-version")
             throw(e)
         end
+        doc = _decode_fields(T, enc, j)
+        doc.api_version = v
+        return doc
     end
     _decode_fields(T, enc, j)
 end
@@ -198,8 +217,8 @@ function (::_Tagged{C})(j) where {C}
 end
 
 function _decode_fields(::Type{T}, enc, c) where {T}
-    names = fieldnames(T)
-    n = fieldcount(T)
+    names = _names(T)
+    n = _count(T)
     if enc === :value
         return T(_FIELDS, _at(fieldtype(T, 1), c, names[1]))
     elseif enc === :array
@@ -281,16 +300,16 @@ _encode(x::Enum) = Dict{String, Any}("t" => string(x))
 
 function _encode(x::T) where {T <: Node}
     enc = _encoding(T)
-    vals = Any[_encode(getfield(x, f)) for f in fieldnames(T)]
+    vals = Any[_encode(getfield(x, f)) for f in _names(T)]
     if supertype(T) in _SUMS
         enc === :none && return Dict{String, Any}("t" => string(nameof(T)))
         return Dict{String, Any}("t" => string(nameof(T)), "c" => enc === :value ? vals[1] : vals)
     end
     enc === :array && return vals
     enc === :value && return vals[1]
-    keys = enc === :root ? string.(fieldnames(T)) : _keys(T)
+    keys = enc === :root ? string.(_names(T)) : _keys(T)
     out = Dict{String, Any}(zip(keys, vals))
-    enc === :root && (out["pandoc-api-version"] = collect(PANDOC_API_VERSION))
+    enc === :root && (out["pandoc-api-version"] = collect(x.api_version))
     out
 end
 
@@ -367,16 +386,16 @@ function _write(io::IO, x::T) where {T <: Node}
     if enc === :value
         _write(io, getfield(x, 1))
     elseif enc === :array
-        _write_all(io, (getfield(x, i) for i in 1:fieldcount(T)))
+        _write_all(io, (getfield(x, i) for i in 1:_count(T)))
     else
-        keys = enc === :root ? string.(fieldnames(T)) : _keys(T)
+        keys = enc === :root ? string.(_names(T)) : _keys(T)
         write(io, '{')
         if enc === :root
             write(io, "\"pandoc-api-version\":")
-            _write_all(io, PANDOC_API_VERSION)
+            _write_all(io, x.api_version)
             write(io, ',')
         end
-        for i in 1:fieldcount(T)
+        for i in 1:_count(T)
             i > 1 && write(io, ',')
             _write(io, keys[i])
             write(io, ':')
@@ -391,21 +410,26 @@ end
 # -- nodes ----------------------------------------------------------------------------
 
 function Base.:(==)(a::T, b::T) where {T <: Node}
-    all(getfield(a, f) == getfield(b, f) for f in fieldnames(T))
+    all(getfield(a, f) == getfield(b, f) for f in _names(T))
 end
 
 # as `hash` below goes: field by field (NaN is NaN, 0.0 isn't -0.0)
 function Base.isequal(a::T, b::T) where {T <: Node}
-    all(isequal(getfield(a, f), getfield(b, f)) for f in fieldnames(T))
+    all(isequal(getfield(a, f), getfield(b, f)) for f in _names(T))
 end
 
 function Base.hash(x::T, h::UInt) where {T <: Node}
-    foldr((f, h) -> hash(getfield(x, f), h), fieldnames(T); init = hash(T, h))
+    foldr((f, h) -> hash(getfield(x, f), h), _names(T); init = hash(T, h))
 end
 
 # (its lists are the original's)
+function Base.copy(d::Pandoc)
+    new = Pandoc(_FIELDS, d.meta, d.blocks)
+    new.api_version = d.api_version
+    new
+end
 function Base.copy(x::T) where {T <: Node}
-    fieldcount(T) == 0 ? T() : T(_FIELDS, (getfield(x, f) for f in fieldnames(T))...)
+    fieldcount(T) == 0 ? T() : T(_FIELDS, (getfield(x, f) for f in _names(T))...)
 end
 
 # A constructor's own copy of a list or a map it is given, each level (the
@@ -545,7 +569,7 @@ _variadic(::Type{Block}, xs::Tuple{AbstractString}) = blocks(xs[1])
 # ...): each part is `nothing` unless given, and then its default
 # (`_default`, generated), if it has one.
 function _flat(::Type{P}, given, owner::Symbol, field::Symbol; parts...) where {P}
-    names = fieldnames(P)
+    names = _names(P)
     if given === nothing
         values = Any[parts[n] === nothing ? _default(P, Val(n)) : parts[n] for n in names]
         missing_ = [n for (n, v) in zip(names, values) if v === nothing]

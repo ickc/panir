@@ -38,4 +38,9 @@ include("precompile.jl")
 export Node, ASTDecodeError, ASTTypeError, ASTDepthError, Context, Conversion, walk!, skip_children!, check_unique, run_filter, stringify, inlines, blocks, truthy, lookup, items,
     inlines_of, blocks_of, to_roman_numeral, lua_number, Options, to_data, yaml_block, yaml_filter, OrderedDict
 
+# Panir's API too, reached as `Panir.X`: names Julia or other packages have.
+# (`public` is Julia 1.11's; 1.10 can't read it)
+VERSION >= v"1.11" && eval(Expr(:public, :parse, :serialize, :fromjson, :tojson, :sibling, :MAX_DEPTH,
+                                :text, :boolean, :number, :list, :dict, :handoff, :hand_over, _PUBLIC...))
+
 end

@@ -269,6 +269,26 @@ end
     end
 end
 
+@testset "a document keeps the version it was read with" begin
+    old = "{\"pandoc-api-version\":[1,23,1,2],\"meta\":{},\"blocks\":[]}"
+    doc = Panir.parse(old)
+    @test doc.api_version == (1, 23, 1, 2)
+    @test Pandoc().api_version == PANDOC_API_VERSION
+    for d in (doc, copy(doc), deepcopy(doc), fromjson(tojson(doc)))
+        @test Panir.serialize(d) == old
+    end
+    @test doc == Pandoc() && isequal(doc, Pandoc()) && hash(doc) == hash(Pandoc())  # whatever their versions
+    @test_throws ArgumentError doc.api_version = (1, 22)
+    @test_throws ArgumentError doc.api_version = "1.23"
+    doc.api_version = [1, 24]
+    @test Panir.serialize(doc) == replace(old, "1,23,1,2" => "1,24")
+    # a filter's new document has the old one's
+    for traverse in (:typewise, :topdown, :bottomup)
+        out = walk!((d::Pandoc) -> Pandoc(Para("new")), Panir.parse(old); traverse)
+        @test out.api_version == (1, 23, 1, 2) && length(out.blocks) == 1
+    end
+end
+
 @testset "fromjson of any type" begin
     @test fromjson(Str, tojson(Str("x"))) == Str("x")
     @test fromjson(Inline, tojson(Str("x"))) == Str("x")
@@ -368,7 +388,13 @@ end
     for name in (:Example, :Decimal, :Period, :Meta, :Format, :RowSpan, :ColSpan, :ShortCaption, :RowHeadColumns,
                  :Alignment, :MathType, :QuoteType, :CitationMode, :ListNumberStyle, :ListNumberDelim,
                  :text, :boolean, :number, :list, :dict)
-        @test !(name in names(Panir)) && isdefined(Panir, name)
+        @test !(name in names(Panir; all = false) && Base.isexported(Panir, name)) && isdefined(Panir, name)
+    end
+    # every name is exported or declared public, or starts with "_"
+    if VERSION >= v"1.11"
+        api = names(Panir)
+        @test isempty(n for n in names(Panir; all = true)
+                      if !(n in api) && !startswith(string(n), r"[_#]") && n ∉ (:eval, :include))
     end
 end
 

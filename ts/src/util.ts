@@ -5,7 +5,7 @@ import {
 } from "./core.ts";
 import type { TypeExpr } from "./core.ts";
 import type {
-  Attr, Block, Inline, Meta, MetaBlocks, MetaBool, MetaInlines, MetaList, MetaMap, MetaString, MetaValue, MetaValueInit,
+  Attr, Block, Inline, Meta, MetaBlocks, MetaBool, MetaInlines, MetaList, MetaMap, MetaString, MetaValue, MetaValueInit, Pandoc,
 } from "./generated.ts";
 
 /**
@@ -89,9 +89,7 @@ export function mapKeys(obj: object): string[] {
  * `MetaString` and `MetaBool` values).
  */
 export function stringify(value: unknown): string {
-  const v = value as { t?: unknown; blocks?: unknown; meta?: unknown } | null;
-  const doc = typeof v === "object" && v !== null && typeof v.t !== "string" && Array.isArray(v.blocks)
-    && typeof v.meta === "object" && v.meta !== null;
+  const doc = isDocument(value);
   return deep("stringify", () => {
     const out: string[] = [];
     text(value, out, doc);
@@ -457,10 +455,18 @@ function copyOf<T>(v: T): T {
 /**
  * Whether two values of the AST are the same: the same nodes with the same
  * fields, whatever their maps' prototypes or keys' order (a `NaN` width is
- * a `NaN` width).
+ * a `NaN` width), and whatever two documents' `apiVersion`s.
  */
 export function equal(a: unknown, b: unknown): boolean {
-  return deep("equal", () => same(a, b));
+  return deep("equal", () =>
+    isDocument(a) && isDocument(b) ? same(a.meta, b.meta) && same(a.blocks, b.blocks) : same(a, b));
+}
+
+/** Whether `v` is a document (`Pandoc`), which has no `t`. */
+function isDocument(v: unknown): v is Pandoc {
+  const d = v as { t?: unknown; blocks?: unknown; meta?: unknown } | null;
+  return typeof d === "object" && d !== null && typeof d.t !== "string" && Array.isArray(d.blocks)
+    && typeof d.meta === "object" && d.meta !== null;
 }
 
 function same(a: unknown, b: unknown): boolean {

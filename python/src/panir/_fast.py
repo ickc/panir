@@ -42,6 +42,9 @@ from ._core import (
     _PrimSpec,
     _Spec,
     _TupleSpec,
+    keep_version,
+    readable,
+    set_version,
     too_deep,
 )
 
@@ -256,16 +259,17 @@ def _object_reader(cls: type[Node]) -> Reader:
     readers = [_reader(s) for s in cls._spec_list]
     keys = [cls._keys[f] for f in cls._fields]
     setters = cls._setters
-    version = list(_SPEC_OF[cls].api_version[:2]) if cls._encoding == "root" else None
+    root = cls._encoding == "root"
 
     def read_object(j: Any) -> Any:
         if type(j) is not dict:
             raise _Slow
-        if version is not None:
-            v = j.get("pandoc-api-version")
-            if type(v) is not list or v[:2] != version:
-                raise _Slow
         node = _new(cls)
+        if root:
+            v = j.get("pandoc-api-version")
+            if type(v) is not list or not readable(v):
+                raise _Slow
+            set_version(node, v)
         for s, r, k in zip(setters, readers, keys):
             if k not in j:
                 raise _Slow
@@ -493,10 +497,10 @@ def _node_writer(cls: type[Node]) -> Writer:
             return fields
         return lambda node: {"t": tag, "c": fields(node)}
     keys = [cls._keys[f] for f in cls._fields]
-    version = list(_SPEC_OF[cls].api_version) if enc == "root" else None
+    root = enc == "root"
 
     def write_object(node: Any) -> dict:
-        out: dict = {} if version is None else {"pandoc-api-version": version}
+        out: dict = {"pandoc-api-version": list(node.api_version)} if root else {}
         for k, w, g in zip(keys, writers, getters):
             out[k] = w(g(node))
         return out
@@ -526,12 +530,15 @@ def _node_cloner(cls: type[Node]) -> Cloner:
     fields = [(getattr(cls, f).__get__, getattr(cls, f).__set__) for f in cls._fields]
     cloners = [_cloner(s) for s in cls._spec_list]
     plan = [(g, s, c) for (g, s), c in zip(fields, cloners)]
+    root = cls._encoding == "root"
 
     def make(node: Any) -> Any:
         new = _new(cls)
         for get, set_, copy_ in plan:
             v = get(node)
             set_(new, v if copy_ is None else copy_(v))
+        if root:
+            keep_version(new, node)
         return new
 
     _CLONERS[cls] = make
