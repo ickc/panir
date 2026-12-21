@@ -116,7 +116,7 @@ impl Stringify for Pandoc {
 }
 
 impl Stringify for Meta {
-    /// Its values', in the order of their keys.
+    /// Its values', in the map's order.
     fn stringify_into(&self, out: &mut String) {
         self.values().for_each(|v| v.stringify_into(out));
     }

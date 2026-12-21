@@ -31,8 +31,10 @@ classes, checked lists and dictionaries, filter functions and contexts.
 Python or `PANIR_BACKEND=rust` to require the extension. A broken or
 mismatched extension raises an import error when selected. So does the
 extension in a subinterpreter, which PyO3 doesn't support: set
-`PANIR_BACKEND=python` there. A context
-manager overrides the setting locally, including in an async task.
+`PANIR_BACKEND=python` there. Set it too in a thread given a stack under
+1 MB (`threading.stack_size`): the extension counts on that much, and a
+deeply nested document can crash a smaller one. A context manager
+overrides the setting locally, including in an async task.
 
 ```python
 import panir
