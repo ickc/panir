@@ -366,6 +366,8 @@ class Gen:
         for f in fields:
             self.no_double(f["type"], name)
         o.append(f"/// {doc}\n#[derive({', '.join(derives)})]\n")
+        if derive_serde:
+            o.append('#[serde(remote = "Self")]\n')  # the traits: crate::object
         o.append(f"pub struct {name} {{\n")
         if encoding == "root":
             # not public: always a version pandoc reads (`api_version()`)
@@ -384,6 +386,8 @@ class Gen:
                 o.append(f"    #[serde({', '.join(serde)})]\n")
             o.append(f"    pub {ident(f['name'])}: {self.rust(f['type'])},\n")
         o.append("}\n\n")
+        if derive_serde:
+            o.append(f"crate::object!({name});\n\n")
         if self.has_default(t):
             o.append(
                 f"impl Default for {name} {{\n    fn default() -> Self {{\n        {name} {{\n"

@@ -29,7 +29,9 @@ classes, checked lists and dictionaries, filter functions and contexts.
 `panir.active_backend()` returns `"python"` or `"rust"`. The default,
 `auto`, uses Rust when installed. Set `PANIR_BACKEND=python` to stay in
 Python or `PANIR_BACKEND=rust` to require the extension. A broken or
-mismatched extension raises an import error when selected. A context
+mismatched extension raises an import error when selected. So does the
+extension in a subinterpreter, which PyO3 doesn't support: set
+`PANIR_BACKEND=python` there. A context
 manager overrides the setting locally, including in an async task.
 
 ```python
@@ -688,7 +690,9 @@ anything else `ASTDepthError` (an `ASTError` and a `RecursionError`);
 `sys.setrecursionlimit` goes deeper. panir never changes the limit.
 Comparing doesn't recurse. A filter function that calls itself without
 end gets the same error: its message names that cause too, and its note
-which function.
+which function. The Rust codec needs a thread with at least 1 MB of stack
+(the usual defaults have it): with less, by `threading.stack_size`, a
+deep document can crash the process.
 
 ## Also
 

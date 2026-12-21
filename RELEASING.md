@@ -14,12 +14,15 @@ wheels and source distribution to PyPI before `panir` is published.
 
 Each registry trusts `.github/workflows/release.yml` in `ickc/panir`
 (trusted publishing, OpenID Connect), so no token is stored anywhere. In
-the repository's settings, create the environments `pypi`, `npm` and
-`crates` (optionally with required reviewers, to approve each release).
+the repository's settings, create the environments `pypi`, `pypi-rust`,
+`npm` and `crates` (optionally with required reviewers, to approve each
+release).
 
-- **PyPI:** at pypi.org, "Publishing", add a pending trusted publisher for
-  **each** of `panir` and `panir-rust`. Use owner `ickc`, repository `panir`, workflow `release.yml`,
-  environment `pypi`.
+- **PyPI** (not set up yet): at pypi.org, "Publishing", add a pending
+  trusted publisher for **each** of `panir` (environment `pypi`) and
+  `panir-rust` (environment `pypi-rust`), both with owner `ickc`,
+  repository `panir`, workflow `release.yml`. The environments differ
+  because PyPI refuses two pending publishers with the same values.
 - **npm:** the name `panir` is free (2026-09-28). npm's trusted publishing
   needs the package to exist: publish once by hand (`cd ts && npm publish
   --access public`, which builds it first), then in the package's

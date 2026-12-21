@@ -34,7 +34,8 @@ jobs:
   pypi-rust:
     needs: python
     runs-on: ubuntu-latest
-    environment: pypi
+    # not `pypi`: PyPI takes one pending publisher per workflow and environment
+    environment: pypi-rust
     permissions:
       id-token: write
     steps:
