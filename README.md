@@ -16,6 +16,10 @@ libpandoc's bindings, unchanged.
 | TypeScript | prototype | [`ts/`](ts/): npm `panir`, browser and Node.js |
 | Julia | prototype | [`julia/`](julia/): `Panir.jl` |
 
+Python also has an [optional Rust JSON codec](python-rust/). Install
+`panir[rust]` for the same Python nodes and filters with native document
+reading and writing. See [choosing a codec](python/README.md#choosing-a-json-codec).
+
 Each follows its language's idioms, from the same schema:
 
 | | nodes | wrong value | filter |

@@ -32,10 +32,14 @@ def pep440(v: str) -> str:
 PLACES = [
     # (python/pyproject.toml reads it from __init__.py)
     ("python/src/panir/__init__.py", r'^__version__ = "([^"]+)"', True),
+    ("python/pyproject.toml", r'^rust = \["panir-rust==([^"]+)"\]', True),
     ("python/recipe/recipe.yaml", r'^  version: "([^"]+)"', True),
     ("rust/Cargo.toml", r'^version = "([^"]+)"', False),
     ("rust/Cargo.lock", r'name = "panir"\nversion = "([^"]+)"', False),
     ("fuzz/rust/Cargo.lock", r'name = "panir"\nversion = "([^"]+)"', False),
+    ("python-rust/Cargo.toml", r'^version = "([^"]+)"', False),
+    ("python-rust/Cargo.lock", r'name = "panir"\nversion = "([^"]+)"', False),
+    ("python-rust/Cargo.lock", r'name = "panir-rust"\nversion = "([^"]+)"', False),
     ("ts/package.json", r'^  "version": "([^"]+)"', False),
     ("julia/Project.toml", r'^version = "([^"]+)"', False),
 ]
@@ -47,6 +51,8 @@ def found() -> dict[str, str]:
         m = re.search(pattern, (ROOT / path).read_text(), re.M)
         if not m:
             sys.exit(f"{path}: no version found")
+        if path in out and out[path] != m.group(1):
+            sys.exit(f"{path}: versions disagree: {out[path]} and {m.group(1)}")
         out[path] = m.group(1)
     lock = json.loads((ROOT / "ts/package-lock.json").read_text())
     out["ts/package-lock.json"] = lock["version"]

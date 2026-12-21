@@ -17,6 +17,9 @@ classifiers = [
     "Typing :: Typed",
 ]
 
+[project.optional-dependencies]
+rust = ["panir-rust==0.2.0"]
+
 [project.urls]
 Repository = "https://github.com/ickc/panir"
 

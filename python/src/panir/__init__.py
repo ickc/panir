@@ -19,6 +19,7 @@ from __future__ import annotations
 from typing import IO, Any
 
 from . import _fast, _types
+from ._backend import active_backend, backend
 from ._core import (
     ASTDecodeError,
     ASTDepthError,
@@ -98,6 +99,8 @@ __all__ = [
     "NodeDict",
     "NodeList",
     "Options",
+    "active_backend",
+    "backend",
     "blocks",
     "blocks_of",
     "check_unique",

@@ -16,6 +16,7 @@ pub const PANDOC_API_VERSION: [i64; 2] = [1, 24];
 
 /// pandoc's `Pandoc`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(remote = "Self")]
 pub struct Pandoc {
     #[serde(rename = "pandoc-api-version", deserialize_with = "crate::api_version")]
     pub(crate) api_version: Vec<i64>,
@@ -23,6 +24,8 @@ pub struct Pandoc {
     #[serde(deserialize_with = "crate::list")]
     pub blocks: Vec<Block>,
 }
+
+crate::object!(Pandoc);
 
 impl Default for Pandoc {
     fn default() -> Self {
@@ -1744,6 +1747,7 @@ impl crate::Json for QuoteType {
 
 /// pandoc's `Citation`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(remote = "Self")]
 pub struct Citation {
     #[serde(rename = "citationId")]
     pub id: Text,
@@ -1758,6 +1762,8 @@ pub struct Citation {
     #[serde(rename = "citationHash")]
     pub hash: i64,
 }
+
+crate::object!(Citation);
 
 impl crate::Json for Citation {
     fn json(&self, out: &mut String) {

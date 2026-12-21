@@ -1,0 +1,17 @@
+[package]
+name = "panir-rust"
+version = "0.2.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+description = "Optional Rust JSON codec for panir in Python"
+repository = "https://github.com/ickc/panir"
+license = "BSD-3-Clause"
+
+[lib]
+name = "_panir_rust"
+crate-type = ["cdylib"]
+
+[dependencies]
+panir = { path = "../rust" }
+pyo3 = { version = "0.30.1", features = ["abi3-py311"] }

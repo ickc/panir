@@ -27,8 +27,27 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           case $version in *-*) echo "prerelease=true" ;; *) echo "prerelease=false" ;; esac >> "$GITHUB_OUTPUT"
 
-  pypi:
+  python:
     needs: check
+    uses: ./.github/workflows/python.yml
+
+  pypi-rust:
+    needs: python
+    runs-on: ubuntu-latest
+    # not `pypi`: PyPI takes one pending publisher per workflow and environment
+    environment: pypi-rust
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: panir-rust-*
+          path: dist
+          merge-multiple: true
+      - uses: pypa/gh-action-pypi-publish@release/v1
+
+  pypi:
+    needs: pypi-rust
     runs-on: ubuntu-latest
     environment: pypi
     permissions:

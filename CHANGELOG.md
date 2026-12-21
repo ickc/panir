@@ -13,6 +13,12 @@ since, the review (ickc/panir#3 to #5) and the filter collection's gaps
 
 ### Added
 
+- **Optional Rust JSON codec for Python.** `panir[rust]` adds the matching
+  `panir-rust` extension for whole documents. `panir.active_backend()`
+  reports the codec. `panir.backend(...)` and
+  `PANIR_BACKEND` select `python`, `rust` or `auto`. Nodes and filters
+  remain Python objects.
+
 - **A filter's options from a code block's YAML header** (panflute's
   `yaml_filter`), without a YAML library: pandoc reads the header, as a
   document's metadata block.

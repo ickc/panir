@@ -22,6 +22,7 @@ import math
 from collections.abc import Callable
 from typing import Any
 
+from ._backend import codec
 from ._core import (
     _CLASSES,
     _INT_MAX,
@@ -623,6 +624,20 @@ def _prepare() -> None:
 @too_deep("read")
 def loads(text: str | bytes, root: type[Node]) -> Any:
     """A document from pandoc's JSON text."""
+    # The Rust codec returns None for input it can't handle. Use the usual
+    # Python reader then, including its field paths and JSON syntax errors.
+    # Fragments (including unpickling a node) use Python throughout.
+    if root._encoding == "root" and (native := codec()) is not None:
+        try:
+            data = text.encode("utf-8") if isinstance(text, str) else text
+        except UnicodeEncodeError:
+            pass  # json.loads accepts lone surrogates in a str
+        else:
+            if isinstance(data, bytes):
+                with paused_gc():
+                    doc = native.loads(data)
+                if doc is not None:
+                    return doc
     if not _ready:
         _prepare()
     with paused_gc():
@@ -656,6 +671,10 @@ def node_text(node: Node) -> str | None:
 @too_deep("dumps")
 def dumps(doc: Node) -> str:
     """A document (or node) as pandoc's JSON text."""
+    if type(doc)._encoding == "root" and (native := codec()) is not None:
+        text = native.dumps(doc)
+        if text is not None:
+            return text
     if not _ready:
         _prepare()
     with paused_gc():

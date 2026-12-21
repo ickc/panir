@@ -594,6 +594,17 @@ def invalid_cases(schema: dict, docs: list[dict]) -> list[dict]:
         at=("text",),
     )
 
+    def citation_as_list(j):
+        j["c"][0][0] = list(j["c"][0][0].values())
+
+    add(
+        "citation-as-list",
+        "a Citation is an object, not a list of its fields",
+        citation_as_list,
+        lambda j, ty: ty.get("ref") == "Inline" and j["t"] == "Cite" and j["c"][0],
+        at=("citations", 0),
+    )
+
     # the document itself
     doc = copy.deepcopy(docs[0])
     doc["pandoc-api-version"] = [1, 22]
@@ -615,6 +626,15 @@ def invalid_cases(schema: dict, docs: list[dict]) -> list[dict]:
             "path": [],
             "json_path": [],
             "document": doc,
+        }
+    )
+    cases.append(
+        {
+            "name": "document-as-list",
+            "why": "a document is an object, not a list of its fields",
+            "path": [],
+            "json_path": [],
+            "document": [docs[0]["pandoc-api-version"], {}, []],
         }
     )
     return cases

@@ -175,6 +175,39 @@ fn read<'a, T: serde::Deserialize<'a>>(json: &'a str) -> serde_json::Result<T> {
     Ok(value)
 }
 
+/// Serde's traits for a struct that derives them with `remote = "Self"`:
+/// read from an object only. (Serde's own reader also takes a list of the
+/// fields, which pandoc refuses.)
+macro_rules! object {
+    ($name:ident) => {
+        impl serde::Serialize for $name {
+            fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+                $name::serialize(self, s)
+            }
+        }
+
+        impl<'de> serde::Deserialize<'de> for $name {
+            fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+                struct Object;
+                impl<'de> serde::de::Visitor<'de> for Object {
+                    type Value = $name;
+                    fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                        f.write_str(concat!("an object (", stringify!($name), ")"))
+                    }
+                    fn visit_map<A: serde::de::MapAccess<'de>>(
+                        self,
+                        map: A,
+                    ) -> Result<$name, A::Error> {
+                        $name::deserialize(serde::de::value::MapAccessDeserializer::new(map))
+                    }
+                }
+                d.deserialize_map(Object)
+            }
+        }
+    };
+}
+pub(crate) use object;
+
 /// A document from pandoc's JSON, checking its `pandoc-api-version`.
 pub fn from_str(json: &str) -> Result<Pandoc, Error> {
     TOO_DEEP.with(|t| t.set(false));

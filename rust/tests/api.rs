@@ -58,7 +58,8 @@ fn an_errors_path_is_empty_for_the_document_never_a_dot() {
         assert!(e.line > 0 && !e.message.contains(" at line "), "{e}");
     }
     let e = from_str("[]").unwrap_err();
-    assert_eq!(e.to_string(), format!("{} at line 1 column 2", e.message));
+    // refused before it is entered, as any value of the wrong type
+    assert_eq!(e.to_string(), format!("{} at line 1 column 0", e.message));
 }
 
 #[test]
