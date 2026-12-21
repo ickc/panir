@@ -19,5 +19,7 @@ python3 tools/gen_python.py
 ruff format -q python/src/panir/_types.py
 python3 tools/gen_rust.py
 rustfmt --edition 2024 rust/src/generated.rs
+python3 tools/gen_pyo3.py
+rustfmt --edition 2024 python-rust/src/generated.rs
 python3 tools/gen_ts.py
 python3 tools/gen_julia.py

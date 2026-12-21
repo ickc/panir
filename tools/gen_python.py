@@ -16,6 +16,7 @@ signatures, per class of node.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import keyword
 import sys
@@ -58,6 +59,11 @@ LUA_ORDER = {
     "Citation": ["id", "mode", "prefix", "suffix", "note_num", "hash"],
     "Cell": ["content", "alignment", "row_span", "col_span"],
 }
+
+
+def schema_id(schema: dict) -> str:
+    """The optional extension must agree even between releases of the same API."""
+    return hashlib.sha256(json.dumps(schema, sort_keys=True).encode()).hexdigest()
 
 
 def variadic(c: dict) -> str | None:
@@ -220,6 +226,7 @@ class Gen:
     def generate(self) -> str:
         api = self.schema["pandoc-api-version"]
         out = [HEADER.format(api=".".join(map(str, api)))]
+        out.append(f"_SCHEMA_ID = {schema_id(self.schema)!r}\n")
         out.append(f"PANDOC_API_VERSION = {tuple(api)!r}\n\n\n")
         names: list[str] = []
         types = self.schema["types"]

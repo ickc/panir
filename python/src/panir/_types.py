@@ -17,6 +17,7 @@ from ._core import Field as _Field
 from ._core import flat as _flat
 from ._core import init as _init
 
+_SCHEMA_ID = "38630774b01cdf6a8c64dbbcab80ea5abd01a4867954ef291d389dad86b4bd60"
 PANDOC_API_VERSION = (1, 24)
 
 

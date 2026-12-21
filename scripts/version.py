@@ -36,6 +36,9 @@ PLACES = [
     ("rust/Cargo.toml", r'^version = "([^"]+)"', False),
     ("rust/Cargo.lock", r'name = "panir"\nversion = "([^"]+)"', False),
     ("fuzz/rust/Cargo.lock", r'name = "panir"\nversion = "([^"]+)"', False),
+    ("python-rust/Cargo.toml", r'^version = "([^"]+)"', False),
+    ("python-rust/Cargo.lock", r'name = "panir"\nversion = "([^"]+)"', False),
+    ("python-rust/Cargo.lock", r'name = "panir-rust"\nversion = "([^"]+)"', False),
     ("ts/package.json", r'^  "version": "([^"]+)"', False),
     ("julia/Project.toml", r'^version = "([^"]+)"', False),
 ]
@@ -47,6 +50,8 @@ def found() -> dict[str, str]:
         m = re.search(pattern, (ROOT / path).read_text(), re.M)
         if not m:
             sys.exit(f"{path}: no version found")
+        if path in out and out[path] != m.group(1):
+            sys.exit(f"{path}: versions disagree: {out[path]} and {m.group(1)}")
         out[path] = m.group(1)
     lock = json.loads((ROOT / "ts/package-lock.json").read_text())
     out["ts/package-lock.json"] = lock["version"]
