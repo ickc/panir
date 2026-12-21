@@ -1,14 +1,20 @@
 # Releasing panir
 
-One version for every language, SemVer (`0.1.0`, `0.1.0-alpha.1`); Python
-spells it as PEP 440 (`0.1.0a1`). `scripts/version.py` prints it, fails if
-the packages disagree, and sets it everywhere.
+One version for every language, SemVer, and plain: `0.2.0`, not
+`0.2.0-alpha.1`. That it is an alpha is said in the README and PyPI's
+classifier: Julia's General registry doesn't merge a prerelease by itself,
+and Python's `>=0.2` doesn't accept `0.2.0a1`. `scripts/version.py` prints
+it, fails if the packages disagree, and sets it everywhere.
+
+A break takes a new minor version while it is 0.x (`README.md`, "Versions"),
+with its entry in `CHANGELOG.md`.
 
 CI checks the Python distributions with `twine check`, installs and imports
 the npm tarball and runs `cargo publish --dry-run`. The reusable Python job
 tests the pure package, then installs `panir[rust]` from local wheels on
-each platform. On release the same job supplies the tested `panir-rust`
-wheels and source distribution to PyPI before `panir` is published.
+each platform. A release runs all of CI first, and publishes nowhere unless
+it passes; its Python job supplies the tested `panir-rust` wheels and source
+distribution to PyPI before `panir` is published.
 
 ## One-time setup (needs the accounts)
 
@@ -38,13 +44,12 @@ release).
 
 ## Each release
 
-1. `python3 scripts/version.py 0.1.0-alpha.1`, its entry in
-   `CHANGELOG.md` (what dependants get, what breaks), commit, push; wait
-   for CI.
-2. `git tag v0.1.0-alpha.1 && git push origin v0.1.0-alpha.1`. The release
-   workflow checks that the tag is the packages' version, publishes to
-   PyPI, npm (a prerelease under the dist-tag `next`) and crates.io, then
-   makes a GitHub release.
+1. `python3 scripts/version.py 0.2.0` (none skipped after the first:
+   Julia's registry wants each step to be +1), its entry in `CHANGELOG.md`
+   (what dependants get, what breaks), commit, push; wait for CI.
+2. `git tag v0.2.0 && git push origin v0.2.0`. The release workflow checks
+   that the tag is the packages' version, runs CI, publishes to PyPI, npm
+   and crates.io, then makes a GitHub release. A registry that already has
+   the version (published by hand, or by a run that failed later) is left.
 3. Julia: comment `@JuliaRegistrator register subdir=julia` on the tagged
-   commit. (Check first whether General accepts a prerelease version; if
-   not, register Julia from the first full release.)
+   commit.
