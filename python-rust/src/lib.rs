@@ -125,6 +125,18 @@ impl<'a, 'p> Context<'a, 'p> {
     }
 }
 
+// A document's version is no field of pandoc's (Python: a property).
+fn version_to_py<'p>(doc: &Pandoc, obj: Obj<'p>) -> PyResult<Obj<'p>> {
+    let version = PyTuple::new(obj.py(), doc.api_version())?;
+    obj.setattr(intern!(obj.py(), "api_version"), version)?;
+    Ok(obj)
+}
+
+fn version_from_py(doc: &mut Pandoc, obj: &Obj<'_>) -> PyResult<()> {
+    let version: Vec<i64> = obj.getattr(intern!(obj.py(), "api_version"))?.extract()?;
+    doc.set_api_version(&version).map_err(|_| unsupported())
+}
+
 trait Bridge: Sized {
     fn to_py<'p>(&self, cx: Context<'_, 'p>, spec: &Obj<'p>) -> PyResult<Obj<'p>>;
     fn from_py(cx: Context<'_, '_>, obj: &Obj<'_>) -> PyResult<Self>;

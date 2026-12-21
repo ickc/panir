@@ -27,12 +27,14 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           case $version in *-*) echo "prerelease=true" ;; *) echo "prerelease=false" ;; esac >> "$GITHUB_OUTPUT"
 
-  python:
+  # Every registry waits for every check, in every language: a version, once
+  # published, can't be replaced. (Its Python job makes panir-rust's wheels.)
+  ci:
     needs: check
-    uses: ./.github/workflows/python.yml
+    uses: ./.github/workflows/ci.yml
 
   pypi-rust:
-    needs: python
+    needs: ci
     runs-on: ubuntu-latest
     # not `pypi`: PyPI takes one pending publisher per workflow and environment
     environment: pypi-rust
@@ -44,7 +46,11 @@ jobs:
           pattern: panir-rust-*
           path: dist
           merge-multiple: true
+      # (in each job, a version already there is left: a release that failed
+      # half-way is run again, and the first npm and crates.io ones are by hand)
       - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true
 
   pypi:
     needs: pypi-rust
@@ -57,9 +63,11 @@ jobs:
       - uses: astral-sh/setup-uv@v10.3.3
       - run: uv build python -o dist
       - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true
 
   npm:
-    needs: check
+    needs: [check, ci]
     runs-on: ubuntu-latest
     environment: npm
     permissions:
@@ -78,10 +86,14 @@ jobs:
       - run: npm ci
       # a prerelease goes out as the dist-tag "next", so that `npm install
       # panir` keeps giving the latest release
-      - run: npm publish --provenance --access public ${{ needs.check.outputs.prerelease == 'true' && '--tag next' || '' }}
+      - run: |
+          if [ "$(npm view "panir@$VERSION" version 2>/dev/null)" = "$VERSION" ]; then echo "already published"; exit; fi
+          npm publish --provenance --access public ${{ needs.check.outputs.prerelease == 'true' && '--tag next' || '' }}
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
 
   crates:
-    needs: check
+    needs: [check, ci]
     runs-on: ubuntu-latest
     environment: crates
     permissions:
@@ -94,9 +106,13 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: rust-lang/crates-io-auth-action@v1
         id: auth
-      - run: cargo publish
+      # (crates.io's sparse index: one line of JSON a version)
+      - run: |
+          if curl -fsSL https://index.crates.io/pa/ni/panir | grep -qF "\"vers\":\"$VERSION\""; then echo "already published"; exit; fi
+          cargo publish
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+          VERSION: ${{ needs.check.outputs.version }}
 
   github:
     needs: [check, pypi, npm, crates]

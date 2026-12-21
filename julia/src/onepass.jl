@@ -99,7 +99,7 @@ end
 # the `i`th field of `T` (a struct or a tuple type) into `vals`
 # (decided where the compiler sees it, for as many fields as a node has: six)
 function _field!(::Type{T}, vals, i, st, x) where {T}
-    n = fieldcount(T)
+    n = _count(T)
     i > n && throw(_Slow())
     i == 1 && return _field!(T, vals, st, x, Val(1))
     i == 2 && return _field!(T, vals, st, x, Val(min(2, n)))
@@ -133,18 +133,16 @@ mutable struct _Keyed{T, K, S}
     const keys::K
     const st::S
     const root::Bool
-    version::Bool
+    version::Any  # the document's, once read
 end
 function (f::_Keyed{T})(k, x) where {T}
     if f.root && k == "pandoc-api-version"
         v, s = _any(f.st, x)
-        want = PANDOC_API_VERSION
-        !f.version && v isa AbstractVector && length(v) >= 2 && v[1] == want[1] && v[2] == want[2] ||
-            throw(_Slow())
-        f.version = true
+        f.version === nothing && _readable(v) || throw(_Slow())
+        f.version = v
         return s
     end
-    for i in 1:fieldcount(T)
+    for i in 1:_count(T)
         k == f.keys[i] && return _field!(T, f.vals, i, f.st, x)
     end
     nothing  # (JSON.jl skips it)
@@ -152,8 +150,8 @@ end
 
 # `T`'s fields as a tuple, all there
 function _complete(::Type{T}, vals) where {T}
-    all(i -> isassigned(vals, i), 1:fieldcount(T)) || throw(_Slow())
-    ntuple(i -> vals[i]::fieldtype(T, i), Val(fieldcount(T)))
+    all(i -> isassigned(vals, i), 1:_count(T)) || throw(_Slow())
+    ntuple(i -> vals[i]::fieldtype(T, i), Val(_count(T)))
 end
 
 function _make(::Type{T}, st, x) where {T <: Tuple}
@@ -163,9 +161,9 @@ end
 
 function _positional(::Type{T}, st, x) where {T}
     StructUtils.arraylike(st, x) || throw(_Slow())
-    f = _Positional{T, typeof(st)}(Vector{Any}(undef, fieldcount(T)), st, 0)
+    f = _Positional{T, typeof(st)}(Vector{Any}(undef, _count(T)), st, 0)
     s = _each(st, f, x)
-    f.n == fieldcount(T) || throw(_Slow())
+    f.n == _count(T) || throw(_Slow())
     f.vals, s
 end
 
@@ -192,11 +190,15 @@ function _contents(::Type{T}, enc, st, x) where {T}
     end
     StructUtils.structlike(st, x) || throw(_Slow())
     root = enc === :root
-    keys = root ? map(string, fieldnames(T)) : _keys(T)
-    f = _Keyed{T, typeof(keys), typeof(st)}(Vector{Any}(undef, fieldcount(T)), keys, st, root, false)
+    keys = root ? map(string, _names(T)) : _keys(T)
+    f = _Keyed{T, typeof(keys), typeof(st)}(Vector{Any}(undef, _count(T)), keys, st, root, nothing)
     s = _each(st, f, x)
-    root && !f.version && throw(_Slow())
-    T(_FIELDS, _complete(T, f.vals)...), s
+    node = T(_FIELDS, _complete(T, f.vals)...)
+    if root
+        f.version === nothing && throw(_Slow())
+        node.api_version = f.version
+    end
+    node, s
 end
 
 # a constructor's node from its "c", into the `_Tag` reading it, or without

@@ -35,7 +35,7 @@ from ._types import *  # noqa: F403  the AST classes
 from ._types import Pandoc
 from ._walk import Context, walk
 from .conversion import Conversion
-from .filter import Filter, main, run
+from .filter import Blocks, Filter, Inlines, main, run
 from .options import Options, yaml_block, yaml_filter
 from .util import (
     blocks,
@@ -92,9 +92,11 @@ __all__ = [
     "ASTError",
     "ASTTypeError",
     "Attributes",
+    "Blocks",
     "Context",
     "Conversion",
     "Filter",
+    "Inlines",
     "Node",
     "NodeDict",
     "NodeList",

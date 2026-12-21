@@ -173,7 +173,7 @@ fn another_version_says_so() {
         r#"{"pandoc-api-version":[1,20],"meta":{},"blocks":[{"t":"Table","c":[[],[],[],[],[]]}]}"#;
     let e = from_str(old).unwrap_err();
     assert_eq!(e.path, "pandoc-api-version");
-    assert_eq!(e.message, "expected 1.24.*, got [1, 20]");
+    assert_eq!(e.message, "expected 1.23.* or 1.24.*, got [1, 20]");
     let none = r#"{"meta":{},"blocks":[]}"#;
     assert!(
         from_str(none)

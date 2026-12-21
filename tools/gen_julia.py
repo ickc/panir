@@ -173,7 +173,9 @@ class Gen:
     def generate(self) -> str:
         api = self.schema["pandoc-api-version"]
         o = [HEADER.format(api=".".join(map(str, api)))]
-        o.append(f"const PANDOC_API_VERSION = {tuple(api)!r}\n\n")
+        reads = tuple(tuple(v) for v in self.schema["reads"])
+        o.append(f"const PANDOC_API_VERSION = {tuple(api)!r}\n")
+        o.append(f"const _READS = {reads!r}  # the versions whose JSON is the same\n\n")
         types = self.schema["types"]
         for t in types:
             if t["kind"] == "enum":
@@ -230,8 +232,12 @@ class Gen:
                 exports += [self.jl_name[t["name"]], *(c["name"] for c in t["constructors"])]
             elif t["kind"] == "product":
                 exports.append(t["name"])
+        # (what isn't exported is declared public, in Panir.jl)
+        public = [t["name"] for t in types if t["kind"] in ("enum", "alias")]
+        public += [e for e in exports if e in NOT_EXPORTED]
         exports = [e for e in exports if e not in NOT_EXPORTED]
         o.append("export PANDOC_API_VERSION, " + ", ".join(exports) + "\n")
+        o.append(f"const _PUBLIC = ({', '.join(':' + p for p in public)})\n")
         return "".join(o)
 
     def struct(self, c: dict, sup: str, encoding: str, sum_name: str | None) -> str:
@@ -241,6 +247,9 @@ class Gen:
         for f in fields:
             lines.append(f"    {ident(f['name'])}::{self.jl(f['type'])}")
         names = ", ".join(ident(f["name"]) for f in fields)
+        if encoding == "root":  # (no field of pandoc's: `_names`, in core.jl)
+            lines.append("    api_version::Tuple{Vararg{Int}}")
+            names += ", PANDOC_API_VERSION"
         if fields:
             # the fields as they are (reading JSON, copy), typed so that it
             # overlaps no other constructor; no other inner constructor, so

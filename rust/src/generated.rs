@@ -14,8 +14,11 @@ use crate::{MetaFields, Text};
 /// The pandoc-types API version these types are for.
 pub const PANDOC_API_VERSION: [i64; 2] = [1, 24];
 
+/// The versions whose JSON is the same, which are read.
+pub(crate) const READS: &[[i64; 2]] = &[[1, 23], [1, 24]];
+
 /// pandoc's `Pandoc`.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(remote = "Self")]
 pub struct Pandoc {
     #[serde(rename = "pandoc-api-version", deserialize_with = "crate::api_version")]
@@ -26,6 +29,22 @@ pub struct Pandoc {
 }
 
 crate::object!(Pandoc);
+
+/// The same document, whatever its version ([`Pandoc::api_version`]).
+impl PartialEq for Pandoc {
+    fn eq(&self, other: &Self) -> bool {
+        self.meta == other.meta && self.blocks == other.blocks
+    }
+}
+
+impl Eq for Pandoc {}
+
+impl Hash for Pandoc {
+    fn hash<H: std::hash::Hasher>(&self, h: &mut H) {
+        self.meta.hash(h);
+        self.blocks.hash(h);
+    }
+}
 
 impl Default for Pandoc {
     fn default() -> Self {

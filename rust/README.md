@@ -673,8 +673,8 @@ blocks. YAML pandoc can't read fails the read, as it fails the document.
   bit for bit: one that isn't a number (pandoc's `null`) equals itself, and
   `0.0` and `-0.0`, written differently, differ.
 - A `Pandoc` is made with `Pandoc::new(blocks)` (then `doc.meta`), and its
-  `api_version()` is always one pandoc reads: set when read, and not a
-  public field.
+  `api_version()` is always one panir reads (1.23 or 1.24): the one it was
+  read with, or `set_api_version`'s, not a public field. `==` ignores it.
 - `VisitMut` has a method per type, and `visit_blocks`/`visit_inlines` for
   whole lists (to splice or remove). Each default visits the children
   through the `walk_*` function of the same name. `Visit` is the same,
@@ -740,4 +740,5 @@ inside `"c"`, so the sum types' `Deserialize` is generated: it reads
 `"t"`, then decodes `"c"` in place.)
 
 Rust 1.97 or newer: CI runs the tests on 1.97, and the minimum is raised
-only when a dependency needs it. Status: a prototype.
+only when a dependency needs it. Status: alpha
+([versions](https://github.com/ickc/panir#versions)).

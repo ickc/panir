@@ -71,12 +71,40 @@ fn every_document_has_a_version_pandoc_reads() {
     for json in [&old, &short] {
         // through serde too, not only from_str
         let e = serde_json::from_str::<Pandoc>(json).unwrap_err();
-        assert!(e.to_string().starts_with("expected 1.24.*, got"), "{e}");
+        assert!(
+            e.to_string().starts_with("expected 1.23.* or 1.24.*, got"),
+            "{e}"
+        );
         assert_eq!(from_str(json).unwrap_err().path, "pandoc-api-version");
     }
-    // another 1.24 is kept as it was
-    let other = DOC.replace("[1,24]", "[1,24,0]");
-    assert_eq!(to_string(&from_str(&other).unwrap()), other);
+    // any that is read is kept as it was
+    for version in ["[1,23]", "[1,23,1,2]", "[1,24,0]"] {
+        let other = DOC.replace("[1,24]", version);
+        let doc = from_str(&other).unwrap();
+        assert_eq!(to_string(&doc), other);
+        assert_eq!(serde_json::to_string(&doc).unwrap(), other);
+        assert_eq!(doc, from_str(DOC).unwrap()); // whatever their versions
+    }
+}
+
+#[test]
+fn a_filters_new_document_has_the_olds_version() {
+    struct New(panir::Order);
+    impl panir::Filter for New {
+        fn order(&self) -> panir::Order {
+            self.0
+        }
+        fn pandoc(&mut self, doc: &mut Pandoc, _: &mut panir::Ctx) -> Option<()> {
+            *doc = Pandoc::new(vec![]);
+            None
+        }
+    }
+    use panir::Order::{Bottomup, Topdown, Typewise};
+    for order in [Typewise, Topdown, Bottomup] {
+        let mut doc = from_str(&DOC.replace("[1,24]", "[1,23]")).unwrap();
+        panir::apply(&mut doc, &mut New(order), None).unwrap();
+        assert_eq!((doc.api_version(), doc.blocks.len()), (&[1, 23][..], 0));
+    }
 }
 
 #[test]

@@ -78,8 +78,9 @@ field holds it), `field`, `container` (the list it is in, or the map) and
 its `index` there (or key), so that `ctx.container[ctx.index]` is the node;
 `next` and `prev`, its neighbours in that list (or `nothing`); `path` from
 the document (or the fragment), as in errors and in pandoc's JSON, which
-count from 0 (`[:blocks, 0, :content, 3]`); `doc` (`nothing` in a
-fragment), `conversion` (the pandoc run, a `Conversion`) and `format` (its
+count from 0 (`[:blocks, 0, :content, 3]`), and as text, `where`
+(`blocks[0].content[3]`); `ancestors`, the nodes above
+it, the document first, the parent last; `doc` (`nothing` in a fragment), `conversion` (the pandoc run, a `Conversion`) and `format` (its
 output format's name).
 
 A method may change `container` itself (remove the node before this one,
@@ -96,19 +97,21 @@ struct Context
     format::Union{Nothing, String}
     topdown::Bool
     skip::Base.RefValue{Bool}
+    ancestors::Vector{Any}
 end
 
-"The neighbour of a node in its list, `step` after it, or `nothing`."
-function sibling(ctx::Context, step::Integer)
+# The neighbour of a node in its list, `step` after it, or `nothing`.
+function _sibling(ctx::Context, step::Integer)
     container, index = getfield(ctx, :container), getfield(ctx, :index)
     container isa AbstractVector && index isa Integer || return nothing
     i = index + step
     1 <= i <= length(container) ? container[i] : nothing
 end
 
-Base.propertynames(::Context) = (fieldnames(Context)..., :next, :prev)
+Base.propertynames(::Context) = (fieldnames(Context)..., :next, :prev, :where)
 Base.getproperty(ctx::Context, name::Symbol) =
-    name === :next ? sibling(ctx, 1) : name === :prev ? sibling(ctx, -1) : getfield(ctx, name)
+    name === :next ? _sibling(ctx, 1) : name === :prev ? _sibling(ctx, -1) :
+    name === :where ? _format_path(getfield(ctx, :path)) : getfield(ctx, name)
 
 """
     skip_children!(ctx)
@@ -226,7 +229,17 @@ end
 function _context(w::_Walker)
     parent, field, container, index, path = isempty(w.stack) ? (nothing, :_, nothing, nothing, nothing) : w.stack[end]
     Context(parent, field === :_ ? nothing : field, container, index, _steps(path), w.doc, w.conversion,
-            w.conversion.format, w.topdown, Ref(false))
+            w.conversion.format, w.topdown, Ref(false), _ancestors(w.stack))
+end
+
+# (a node's frames, one a list it holds, are together)
+function _ancestors(stack::Vector{_Frame})
+    out = Any[]
+    for frame in stack
+        p = frame[1]
+        p === nothing || !isempty(out) && out[end] === p || push!(out, p)
+    end
+    out
 end
 
 # `f` on `x` (with the context if it has such a method); the result, and
@@ -476,7 +489,7 @@ _holds(::Type) = false
 
 function _children(w::_Walker, x::T; skip::Union{Nothing, Symbol} = nothing,
                    after::Union{Nothing, Symbol} = nothing, then = nothing) where {T <: Node}
-    for f in fieldnames(T)
+    for f in _names(T)
         f === skip && continue
         v = getfield(x, f)
         if _holds_nodes(v)
@@ -662,7 +675,10 @@ end
 function _root(s::_Walk, d::Pandoc)
     w = _walker(s, d, 0xff, 0x00)
     r, skip = _call(w, d)
-    r === nothing ? (d, skip) : (_replacement(w, d, r), skip)
+    r === nothing && return d, skip
+    new = _replacement(w, d, r)
+    new.api_version = d.api_version  # (the pandoc that gave `d` reads it)
+    new, skip
 end
 
 # The metadata method; whether to skip what is in the metadata.
@@ -806,7 +822,7 @@ function _text(io, x::Quoted)
     print(io, l); _text(io, x.content); print(io, r)
 end
 function _text(io, x::T) where {T <: Node}
-    for f in fieldnames(T)
+    for f in _names(T)
         f === :attr || _text(io, getfield(x, f))
     end
 end

@@ -336,6 +336,14 @@ class Gen:
             lines.append(f'  t: "{c["name"]}";')
         for f in c["fields"]:
             lines.append(f"  {camel(f['name'])}: {self.ts(f['type'])};")
+        if c.get("encoding") == "root":
+            lines += [
+                "  /**",
+                "   * The document's `pandoc-api-version` where it isn't `PANDOC_API_VERSION`: the",
+                "   * one it was read with. It is written with it, as each pandoc reads its own.",
+                "   */",
+                "  apiVersion?: readonly number[];",
+            ]
         return "\n".join(lines) + "\n}\n\n"
 
     def constructor(self, c: dict, product: bool) -> str:
@@ -439,6 +447,8 @@ export type TypeDecl =
 
 export interface Schema {{
   "pandoc-api-version": number[];
+  /** The versions whose JSON is the same, which are read. */
+  reads: number[][];
   root: string;
   types: TypeDecl[];
 }}

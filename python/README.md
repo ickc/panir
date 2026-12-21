@@ -28,13 +28,14 @@ classes, checked lists and dictionaries, filter functions and contexts.
 
 `panir.active_backend()` returns `"python"` or `"rust"`. The default,
 `auto`, uses Rust when installed. Set `PANIR_BACKEND=python` to stay in
-Python or `PANIR_BACKEND=rust` to require the extension. A broken or
-mismatched extension raises an import error when selected. So does the
-extension in a subinterpreter, which PyO3 doesn't support: set
-`PANIR_BACKEND=python` there. Set it too in a thread given a stack under
-1 MB (`threading.stack_size`): the extension counts on that much, and a
-deeply nested document can crash a smaller one. A context manager
-overrides the setting locally, including in an async task.
+Python or `PANIR_BACKEND=rust` to require the extension. An extension that
+can't be used (broken, of another version than `panir`, or in a
+subinterpreter, which PyO3 doesn't support) is an `ImportError` where
+required; `auto` then warns once and uses Python. Set
+`PANIR_BACKEND=python` in a thread given a stack under 1 MB
+(`threading.stack_size`): the extension counts on that much, and a deeply
+nested document can crash a smaller one. A context manager overrides the
+setting locally, including in an async task.
 
 ```python
 import panir
@@ -231,7 +232,21 @@ and `@f.on_blocks` register a function for every list of them, and
 `@f.on_meta` one for the metadata; each returns a replacement, or `None`
 (converted as Lua does: a string, or one node, is a list of it; plain
 values are metadata). What a list function returns, unless the list
-itself, becomes a new list in the old one's place.
+itself, becomes a new list in the old one's place. To annotate them, what
+each is given is `Inlines`, `Blocks` and `Meta` (types, not Lua's
+constructors: `inlines("some text")` makes a list):
+
+```python
+from panir import Filter, Inlines, Str
+
+f = Filter()
+
+
+@f.on_inlines
+def no_ellipsis(xs: Inlines) -> Inlines:
+    xs[:] = [x for x in xs if x != Str("...")]
+    return xs
+```
 
 `Filter(traverse=...)` sets the order, one of the three filter frameworks
 use:
@@ -696,6 +711,33 @@ which function. The Rust codec needs a thread with at least 1 MB of stack
 (the usual defaults have it): with less, by `threading.stack_size`, a
 deep document can crash the process.
 
+## Hosts
+
+A program that runs filter scripts in its own process (libpandoc's
+`pandocpy`) sets the context variable `panir.filter.handoff` to a function;
+a script's `f.main()`, or `main([f, g])`, then gives it each filter, in
+order, and doesn't read stdin:
+
+```python
+from panir.filter import handoff
+
+filters = []
+token = handoff.set(filters.append)
+try:
+    f.main()  # (a script, run with runpy.run_path)
+finally:
+    handoff.reset(token)
+assert filters == [f]
+```
+
+A package's filters are found by its entry points in the group
+`panir.filters`, each naming a `Filter`:
+
+```toml
+[project.entry-points."panir.filters"]
+demote = "my_package:f"
+```
+
 ## Also
 
 `loads`/`dumps`/`load`/`dump` for pandoc's JSON, `stringify` (as pandoc's
@@ -708,3 +750,5 @@ JSON, read back as `loads` reads it. Python's cyclic
 garbage collector is paused while the Python codec reads or writes, and for
 the whole of `f.main()`: it went through the new nodes again and again,
 half of the time.
+
+Status: alpha ([versions](https://github.com/ickc/panir#versions)).

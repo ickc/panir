@@ -262,6 +262,9 @@ class Node:
             if whole is not None:  # el.identifier = ..., as in pandoc's Lua
                 setattr(getattr(self, whole), name, value)
                 return
+            if isinstance(getattr(type(self), name, None), property):  # (a document's version)
+                object.__setattr__(self, name, value)
+                return
             fields = ", ".join(type(self)._fields) or "none"
             raise AttributeError(
                 f"{type(self).__name__} has no field {name!r} (its fields: {fields})"
@@ -326,11 +329,14 @@ class Node:
 
         text = node_text(self)
         if text is None:  # (a subclass's node, a number that isn't finite)
-            return (_restore, (type(self), tuple(getattr(self, f) for f in self._fields)))
+            values = tuple(getattr(self, f) for f in self._fields)
+            return (_restore, (type(self), values, getattr(self, "_api_version", None)))
         return (_from_text, (type(self), text))
 
     def __copy__(self) -> Node:
-        return _make(type(self), [getattr(self, f) for f in self._fields])
+        new = _make(type(self), [getattr(self, f) for f in self._fields])
+        keep_version(new, self)
+        return new
 
     @too_deep("copy")
     def __deepcopy__(self, memo: dict) -> Self:
@@ -461,11 +467,40 @@ def _from_text(cls: type[Node], text: str) -> Node:
     return loads(text, cls)
 
 
-def _restore(cls: type[Node], values: tuple) -> Node:
+def _restore(cls: type[Node], values: tuple, version: tuple[int, ...] | None = None) -> Node:
     node = object.__new__(cls)
     for f, v in zip(cls._fields, values):
         node.__setattr__(f, v)
+    if version is not None:
+        set_version(node, version)
     return node
+
+
+# -- a document's pandoc-api-version ----------------------------------------------
+
+_READS: tuple[tuple[int, ...], ...] = ()  # the versions read (set by finalize)
+
+
+def readable(version: Any) -> bool:
+    """Whether a ``pandoc-api-version`` (a list or tuple) is one panir reads."""
+    return tuple(version[:2]) in _READS and all(type(n) is int for n in version)
+
+
+def _versions() -> str:
+    return " or ".join(".".join(map(str, v)) + ".*" for v in _READS)
+
+
+def set_version(doc: Node, version: Any) -> None:
+    if not isinstance(version, (tuple, list)) or not readable(version):
+        raise ASTTypeError("Pandoc.api_version", _versions(), repr(version))
+    object.__setattr__(doc, "_api_version", tuple(version))
+
+
+def keep_version(new: Node, old: Node) -> None:
+    """``new``, made of the document ``old``, has its version (a node has none)."""
+    version = getattr(old, "_api_version", None)
+    if version is not None:
+        object.__setattr__(new, "_api_version", version)
 
 
 def _make(cls: type[Node], values: list) -> Node:
@@ -1149,8 +1184,8 @@ def _encode_fields(value: Node) -> list:
 
 
 class _ProductCodec:
-    def __init__(self, cls: type[Node], api_version: tuple[int, ...]) -> None:
-        self.cls, self.api_version = cls, api_version
+    def __init__(self, cls: type[Node]) -> None:
+        self.cls = cls
 
     def decode(self, j: Any) -> Any:
         cls = self.cls
@@ -1169,10 +1204,11 @@ class _ProductCodec:
                 raise
         if type(j) is not dict:
             raise _Bad(f"an object ({cls.__name__})", j)
+        version = None
         if enc == "root":
-            v = j.get("pandoc-api-version")
-            if type(v) is not list or v[:2] != list(self.api_version[:2]):
-                err = _Bad(f"pandoc-api-version {'.'.join(map(str, self.api_version[:2]))}.*", v)
+            version = j.get("pandoc-api-version")
+            if type(version) is not list or not readable(version):
+                err = _Bad(f"pandoc-api-version {_versions()}", version)
                 err.path.append("pandoc-api-version")
                 raise err
         values = []
@@ -1181,7 +1217,10 @@ class _ProductCodec:
             if key not in j:
                 raise _Bad(f"{cls.__name__} with {key!r}", j, "one without")
             values.append(j[key])
-        return _make(cls, _decode_fields(cls, specs, values))
+        node = _make(cls, _decode_fields(cls, specs, values))
+        if version is not None:
+            set_version(node, version)
+        return node
 
     def encode(self, value: Any) -> Any:
         cls = self.cls
@@ -1193,7 +1232,7 @@ class _ProductCodec:
             return values[0]
         out = {cls._keys[f]: v for f, v in zip(cls._fields, values)}
         if enc == "root":
-            out = {"pandoc-api-version": list(self.api_version), **out}
+            out = {"pandoc-api-version": list(value.api_version), **out}
         return out
 
 
@@ -1241,8 +1280,11 @@ def _spec(hint: Any, label: str) -> _Spec:
     raise TypeError(f"{label}: can't check values of type {hint!r}")
 
 
-def finalize(namespace: dict[str, Any], api_version: tuple[int, ...]) -> None:
-    """Read the declarations in a generated module's namespace."""
+def finalize(namespace: dict[str, Any], reads: tuple[tuple[int, ...], ...]) -> None:
+    """Read the declarations in a generated module's namespace; ``reads`` are
+    the versions of pandoc-types a document may have."""
+    global _READS
+    _READS = reads
     classes = [
         v
         for v in namespace.values()
@@ -1257,7 +1299,7 @@ def finalize(namespace: dict[str, Any], api_version: tuple[int, ...]) -> None:
         if _is_sum(cls):
             continue
         hints = inspect.get_annotations(cls, globals=namespace, eval_str=True)
-        cls._fields = tuple(cls.__slots__)
+        cls._fields = tuple(f for f in cls.__slots__ if f != "_api_version")
         cls._specs = {f: _spec(hints[f], f"{cls.__name__}.{f}") for f in cls._fields}
         cls._spec_list = [cls._specs[f] for f in cls._fields]
         cls._setters = tuple(cls.__dict__[f].__set__ for f in cls._fields)
@@ -1269,7 +1311,7 @@ def finalize(namespace: dict[str, Any], api_version: tuple[int, ...]) -> None:
             for c in cons:
                 _TAG_OWNER[c._tag] = cls.__name__.removesuffix("Base")
         elif _is_product(cls):
-            _SPEC_OF[cls] = _ProductCodec(cls, api_version)
+            _SPEC_OF[cls] = _ProductCodec(cls)
 
 
 # -- constructors ---------------------------------------------------------------

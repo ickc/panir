@@ -2,6 +2,7 @@
 # (pandoc-api-version 1.24). Do not edit; regenerate instead.
 
 const PANDOC_API_VERSION = (1, 24)
+const _READS = ((1, 23), (1, 24))  # the versions whose JSON is the same
 
 "pandoc's `QuoteType`."
 @enum QuoteType SingleQuote DoubleQuote
@@ -55,7 +56,8 @@ const ColSpan = Int
 mutable struct Pandoc <: Node
     meta::Meta
     blocks::Vector{Block}
-    Pandoc(::_Fields, meta::Meta, blocks::Vector{Block}) = new(meta, blocks)
+    api_version::Tuple{Vararg{Int}}
+    Pandoc(::_Fields, meta::Meta, blocks::Vector{Block}) = new(meta, blocks, PANDOC_API_VERSION)
 end
 _encoding(::Type{Pandoc}) = :root
 _default(::Type{Pandoc}, ::Val{:meta}) = OrderedDict{String, MetaValue}()
@@ -762,3 +764,4 @@ _constructors(::Type{ColWidthBase}) = (ColWidth, ColWidthDefault,)
 const _SUMS = (Block, MetaValue, Inline, ColWidthBase,)
 
 export PANDOC_API_VERSION, Pandoc, Block, Plain, Para, LineBlock, CodeBlock, RawBlock, BlockQuote, OrderedList, BulletList, DefinitionList, Header, HorizontalRule, Table, Figure, Div, MetaValue, MetaMap, MetaList, MetaBool, MetaString, MetaInlines, MetaBlocks, Inline, Str, Emph, Underline, Strong, Strikeout, Superscript, Subscript, SmallCaps, Quoted, Cite, Code, Space, SoftBreak, LineBreak, Math, RawInline, Link, Image, Note, Span, Attr, ListAttributes, Caption, ColSpec, TableHead, TableBody, TableFoot, SingleQuote, DoubleQuote, Citation, DisplayMath, InlineMath, Target, DefaultStyle, LowerRoman, UpperRoman, LowerAlpha, UpperAlpha, DefaultDelim, OneParen, TwoParens, AlignLeft, AlignRight, AlignCenter, AlignDefault, ColWidthBase, ColWidth, ColWidthDefault, Row, AuthorInText, SuppressAuthor, NormalCitation, Cell
+const _PUBLIC = (:Meta, :Format, :QuoteType, :MathType, :ListNumberStyle, :ListNumberDelim, :ShortCaption, :Alignment, :RowHeadColumns, :CitationMode, :RowSpan, :ColSpan, :Example, :Decimal, :Period)

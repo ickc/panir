@@ -1,11 +1,14 @@
 """Filters and walking."""
 
+import copy
 import json
+import pickle
 import runpy
 import shutil
 import subprocess
 import sys
 import textwrap
+import typing
 
 import panir as A
 import pytest
@@ -317,3 +320,40 @@ def test_json_text_round_trip():
     d = doc()
     assert A.loads(A.dumps(d)) == d
     assert json.loads(A.dumps(d))["pandoc-api-version"][:2] == [1, 24]
+
+
+OLD = '{"pandoc-api-version":[1,23,1,2],"meta":{},"blocks":[]}'
+
+
+@pytest.mark.parametrize("backend", ["python", "auto"])
+def test_a_document_keeps_its_version(backend):
+    with A.backend(backend):
+        d = A.loads(OLD)
+        assert d.api_version == (1, 23, 1, 2)
+        assert Pandoc().api_version == A.PANDOC_API_VERSION
+        for e in (d, copy.copy(d), copy.deepcopy(d), pickle.loads(pickle.dumps(d))):
+            assert A.dumps(e) == OLD and e.to_json() == json.loads(OLD)
+        assert Pandoc.from_json(json.loads(OLD)).api_version == (1, 23, 1, 2)
+        assert d == Pandoc()  # whatever their versions
+        d.api_version = [1, 24]
+        assert A.dumps(d) == OLD.replace("1,23,1,2", "1,24")
+        for wrong in ((1, 22), (1,), "1.23", (1, 23.0), None):
+            with pytest.raises(A.ASTTypeError, match=r"1\.23\.\* or 1\.24\.\*"):
+                d.api_version = wrong
+
+
+@pytest.mark.parametrize("traverse", ["typewise", "topdown", "bottomup"])
+def test_a_filters_new_document_has_the_olds_version(traverse):
+    f = Filter(traverse=traverse)
+    f.on(Pandoc)(lambda d: Pandoc(*d.blocks, Para("new")))
+    out = json.loads(f.run_json(OLD))
+    assert out["pandoc-api-version"] == [1, 23, 1, 2] and len(out["blocks"]) == 1
+
+
+def test_the_lists_types_are_for_annotations():
+    def f(xs: A.Inlines, bs: A.Blocks) -> None: ...
+
+    assert set(typing.get_type_hints(f)) == {"xs", "bs", "return"}
+    for t in (A.Inlines, A.Blocks):  # (Lua's pandoc.Inlines("text") is A.inlines)
+        with pytest.raises(TypeError):
+            t("text")

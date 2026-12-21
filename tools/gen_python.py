@@ -44,6 +44,17 @@ METHODS = {
         '        then``."""\n'
         "        return self.value\n"
     ),
+    "Pandoc": (
+        "    @property\n"
+        "    def api_version(self) -> tuple[int, ...]:\n"
+        '        """The document\'s ``pandoc-api-version``: the one it was read with, else\n'
+        "        ``PANDOC_API_VERSION``. It is written with it, as each pandoc reads its\n"
+        '        own. ``==`` ignores it."""\n'
+        '        return getattr(self, "_api_version", PANDOC_API_VERSION)\n\n'
+        "    @api_version.setter\n"
+        "    def api_version(self, version: Sequence[int]) -> None:\n"
+        "        _set_version(self, version)\n"
+    ),
 }
 
 # pandoc's Lua constructors whose positional arguments are in an order of
@@ -272,7 +283,8 @@ class Gen:
         out.append("\n__all__ = [\n")
         out.extend(f"    {n!r},\n" for n in ["PANDOC_API_VERSION", *names])
         out.append("]\n\n")
-        out.append("finalize(globals(), PANDOC_API_VERSION)\n")
+        reads = tuple(tuple(v) for v in self.schema["reads"])
+        out.append(f"finalize(globals(), {reads!r})\n")
         return "".join(out)
 
     def result(self, name: str) -> str:
@@ -358,7 +370,9 @@ class Gen:
         fnames = [self.pyname(f["name"]) for f in fields]
         doc = f"pandoc's ``{name}``, a {sum_name}." if sum_name else f"pandoc's ``{name}``."
         lines = [f"class {name}({base}):", f'    """{doc}"""', ""]
-        slots = "(" + "".join(f"{n!r}, " for n in fnames).rstrip(" ") + ")"
+        # (a document's version is not one of pandoc's fields: `api_version`)
+        slot_names = [*fnames, "_api_version"] if product_encoding == "root" else fnames
+        slots = "(" + "".join(f"{n!r}, " for n in slot_names).rstrip(" ") + ")"
         # (type checkers see the fields as descriptors, below, which slots
         # would conflict with)
         lines.append("    if not TYPE_CHECKING:")
@@ -554,6 +568,7 @@ from ._core import Attributes, Enum, Node, NodeDict, NodeList, finalize
 from ._core import Field as _Field
 from ._core import flat as _flat
 from ._core import init as _init
+from ._core import set_version as _set_version
 
 '''
 

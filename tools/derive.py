@@ -66,6 +66,12 @@ ALIAS_FIELDS: dict[str, list[str]] = {
     "ColSpec": ["alignment", "width"],
 }
 
+# The versions of pandoc-types whose JSON is this one's, the newest last: a
+# document of any of them is read, keeps its version, and is written with it,
+# so that a filter runs under each one's pandoc (3.0 to 3.14 have 1.23, and
+# refuse a document that says 1.24). 1.24 gave metadata's fields an order.
+SAME_JSON = [[1, 23], [1, 24]]
+
 # Defaults, as pandoc JSON, beyond the generic ones (empty list, empty map,
 # null for Maybe, and a product whose fields all have defaults). The same
 # as pandoc's Lua constructors'.
@@ -157,8 +163,12 @@ class Deriver:
         unused |= (set(FIELD_NAMES) | set(ALIAS_FIELDS)) - self.all_names()
         if unused:
             fail(f"tables name types or constructors pandoc-types no longer has: {unused}")
+        version = self.reified["pandoc-api-version"]
+        if version[:2] not in SAME_JSON:
+            fail(f"API {version[:2]}: add it to SAME_JSON, less those whose JSON isn't its own")
         return {
-            "pandoc-api-version": self.reified["pandoc-api-version"],
+            "pandoc-api-version": version,
+            "reads": SAME_JSON,
             "root": self.reified["root"],
             "types": list(self.types.values()),
         }

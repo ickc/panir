@@ -503,22 +503,31 @@ function makeReader(ty: TypeExpr, codecs: Codecs): Codec {
         return out;
       };
     }
-    const want = SCHEMA["pandoc-api-version"];
     const name = t.name;
     return (j) => {
       if (!isObject(j)) throw new Bad(`an object (${name})`, describe(j));
       const v = j["pandoc-api-version"];
-      if (!Array.isArray(v) || v[0] !== want[0] || v[1] !== want[1]) {
-        const e = new Bad(`pandoc-api-version ${want[0]}.${want[1]}.*`, describe(v));
+      if (!readable(v)) {
+        const e = new Bad(`pandoc-api-version ${versions()}`, describe(v));
         e.path.push("pandoc-api-version");
         throw e;
       }
       const out: Record<string, unknown> = {};
       read(j, out);
+      if (String(v) !== String(SCHEMA["pandoc-api-version"])) out.apiVersion = v;
       return out;
     };
   }
   throw new Error(`unknown type ${r.ref}`);
+}
+
+/** Whether a document's `pandoc-api-version` is one whose JSON is panir's. */
+function readable(v: unknown): v is number[] {
+  return Array.isArray(v) && v.every((n) => Number.isInteger(n)) && SCHEMA.reads.some((r) => v[0] === r[0] && v[1] === r[1]);
+}
+
+function versions(): string {
+  return SCHEMA.reads.map((r) => `${r.join(".")}.*`).join(" or ");
 }
 
 /** A node's fields as JSON: one value, an array, or an object by key. */
@@ -602,7 +611,14 @@ function makeWriter(ty: TypeExpr, codecs: Codecs): Codec {
     return (v) => {
       if (!isObject(v)) throw new Bad(expected, describe(v));
       const body = write(v);
-      return root ? { "pandoc-api-version": [...SCHEMA["pandoc-api-version"]], ...(body as object) } : body;
+      if (!root) return body;
+      const version = v.apiVersion ?? SCHEMA["pandoc-api-version"];
+      if (!readable(version)) {
+        const e = new Bad(versions(), describe(version));
+        e.path.push("apiVersion");
+        throw e;
+      }
+      return { "pandoc-api-version": [...version], ...(body as object) };
     };
   }
   throw new Error(`unknown type ${r.ref}`);
@@ -697,6 +713,9 @@ export function ownerOf(x: unknown): string | undefined {
 
 let productsByFields: Map<string, string> | undefined;
 
+/** A document's version, which is not one of pandoc's fields. */
+const VERSION = "apiVersion";
+
 /** The product a node without a tag is, by its fields (TableHead and TableFoot have the same: the first). */
 export function productOf(x: object): string | undefined {
   if (!productsByFields) {
@@ -707,7 +726,7 @@ export function productOf(x: object): string | undefined {
       if (!productsByFields.has(key)) productsByFields.set(key, name);
     }
   }
-  return productsByFields.get(Object.keys(x).sort().join(" "));
+  return productsByFields.get(Object.keys(x).filter((k) => k !== VERSION).sort().join(" "));
 }
 
 /** A Plain of inlines and strings (a Str each, whole). */
@@ -927,7 +946,9 @@ export function isNodeOf(type: string, x: unknown): boolean {
     checkArgument({ ref: type }, x);
     // (and no field of another: a Cell isn't a Caption)
     const fields = tables().nodes.get(type)?.fields;
-    if (fields) for (const k of Object.keys(x as object)) if (!fields.some((f) => f.name === k)) return false;
+    if (fields) for (const k of Object.keys(x as object)) {
+      if (!fields.some((f) => f.name === k) && !(k === VERSION && type === SCHEMA.root)) return false;
+    }
     return true;
   } catch (e) {
     if (e instanceof Bad) return false;

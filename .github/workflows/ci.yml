@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  workflow_call: # by release.yml: nothing is published before all of this passes
 
 jobs:
   # schema/ and corpus/ are generated from pandoc-types and committed: check
@@ -161,6 +162,36 @@ jobs:
           echo "$out"
           [ "$out" = "SOME TEXT" ]
 
+  # The oldest and the newest pandoc whose documents are API 1.23, which
+  # refuse a filter's document that says 1.24.
+  older-pandoc:
+    strategy:
+      fail-fast: false
+      matrix:
+        pandoc: ["3.0", "3.14"]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install pandoc ${{ matrix.pandoc }}
+        run: |
+          v=${{ matrix.pandoc }}
+          curl -fsSL "https://github.com/jgm/pandoc/releases/download/$v/pandoc-$v-linux-amd64.tar.gz" | tar xz -C "$RUNNER_TEMP"
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.x"
+      - run: python -m pip install ./python
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: cd ts && npm ci && npm run build
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: julia-actions/setup-julia@v3
+        with:
+          version: "1"
+      - uses: julia-actions/cache@v3
+      - run: julia --project=julia -e 'using Pkg; Pkg.instantiate()'
+      - run: scripts/older-pandoc.sh "$RUNNER_TEMP/pandoc-${{ matrix.pandoc }}/bin/pandoc"
+
   # Random documents and filters through every language, with pandoc
   # deciding what is right (fuzz/README.md).
   fuzz:
@@ -193,6 +224,10 @@ jobs:
           julia --project=julia -e 'using Pkg; Pkg.instantiate(); using Panir'
       - name: Fuzz
         run: PYTHONPATH=python/src python fuzz/run.py --count 3000
+      - name: Fuzz with the last pandoc whose documents are API 1.23
+        run: |
+          curl -fsSL https://github.com/jgm/pandoc/releases/download/3.14/pandoc-3.14-linux-amd64.tar.gz | tar xz -C "$RUNNER_TEMP"
+          PANDOC=$RUNNER_TEMP/pandoc-3.14/bin/pandoc PYTHONPATH=python/src python fuzz/run.py --count 1000
       - name: Fuzz the same Python filters with the Rust codec
         run: |
           python -m pip install --no-deps ./python-rust

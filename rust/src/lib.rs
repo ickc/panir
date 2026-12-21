@@ -34,6 +34,7 @@ mod text;
 struct Readme;
 
 pub use filter::{Conversion, Ctx, Filter, FilterError, Order, Walkable, apply, apply_with};
+use generated::READS;
 pub use generated::*;
 /// The map a [`MetaFields`] is (re-exported, so that its version is panir's).
 pub use indexmap::{self, IndexMap};
@@ -58,6 +59,7 @@ use std::io::{Read, Write};
 /// assert_eq!(e.to_string(), format!("blocks[0].c: {} at line 1 column 66", e.message));
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Error {
     /// Where in the JSON, as `blocks[0].c[1]` or `meta.title`: empty for the
     /// document itself, or where nothing more can be said (a document too
@@ -265,21 +267,20 @@ pub fn from_reader<R: Read>(mut reader: R) -> Result<Pandoc, Error> {
     from_slice(&json)
 }
 
-/// Whether a `pandoc-api-version` is one pandoc reads as this crate's: the
-/// same major and minor version.
+/// Whether a `pandoc-api-version` is one whose JSON is this crate's.
 fn right_version(v: &[i64]) -> bool {
-    v.get(..2) == Some(&PANDOC_API_VERSION[..2])
+    READS.iter().any(|r| v.get(..2) == Some(&r[..]))
 }
 
 fn wrong_version(got: &[i64]) -> String {
-    format!(
-        "expected {}.{}.*, got {:?}",
-        PANDOC_API_VERSION[0], PANDOC_API_VERSION[1], got
-    )
+    let versions: Vec<_> = (READS.iter())
+        .map(|[major, minor]| format!("{major}.{minor}.*"))
+        .collect();
+    format!("expected {}, got {got:?}", versions.join(" or "))
 }
 
-/// Reads a `Pandoc`'s `pandoc-api-version`: one pandoc reads as this
-/// crate's, so that every `Pandoc` writes one.
+/// Reads a `Pandoc`'s `pandoc-api-version`: one whose JSON is this crate's,
+/// so that every `Pandoc` has one.
 pub(crate) fn api_version<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<i64>, D::Error> {
     let v = <Vec<i64> as serde::Deserialize>::deserialize(d)?;
     if right_version(&v) {
@@ -969,10 +970,28 @@ impl Pandoc {
         }
     }
 
-    /// Its `pandoc-api-version`: always one pandoc reads as this crate's
-    /// (the same major and minor version as [`PANDOC_API_VERSION`]).
+    /// Its `pandoc-api-version`: the one it was read with (1.23 or 1.24),
+    /// else [`PANDOC_API_VERSION`]. It is written with it, as each pandoc
+    /// reads its own; `==` ignores it, and a filter's document keeps it.
     pub fn api_version(&self) -> &[i64] {
         &self.api_version
+    }
+
+    /// Give it another version, for the pandoc that is to read it: an error
+    /// unless one this crate reads.
+    ///
+    /// ```
+    /// let mut doc = panir::Pandoc::new(vec![]);
+    /// doc.set_api_version(&[1, 23]).unwrap(); // for pandoc 3.0 to 3.14
+    /// assert_eq!(panir::to_string(&doc), r#"{"pandoc-api-version":[1,23],"meta":{},"blocks":[]}"#);
+    /// assert!(doc.set_api_version(&[1, 22]).is_err());
+    /// ```
+    pub fn set_api_version(&mut self, version: &[i64]) -> Result<(), Error> {
+        if !right_version(version) {
+            return Err(Error::new("pandoc-api-version", wrong_version(version)));
+        }
+        self.api_version = version.to_vec();
+        Ok(())
     }
 
     /// Walk the document with a visitor, reading it.
@@ -1015,7 +1034,9 @@ pub fn filter_with<F: FnOnce(&mut Pandoc, &Conversion) -> R, R: FilterResult>(f:
     let conversion = Conversion::from_env();
     let run = || -> Result<(), String> {
         let mut doc = from_reader(std::io::stdin().lock()).map_err(|e| e.to_string())?;
+        let version = doc.api_version.clone();
         f(&mut doc, &conversion).into_result()?;
+        doc.api_version = version; // (`f` may have made another document)
         let mut out = std::io::BufWriter::new(std::io::stdout().lock());
         to_writer(&mut out, &doc)
             .and_then(|()| out.flush())

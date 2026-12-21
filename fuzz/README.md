@@ -8,7 +8,8 @@ pandoc deciding what is right.
     python3 fuzz/run.py --langs python,rust --mode filter
     python3 fuzz/run.py --replay fuzz/failures/ts-data-0-4.json
 
-It needs the pandoc of `pins.env` on the `PATH` (or `$PANDOC`), and for each
+It needs the pandoc of `pins.env` on the `PATH` (or `$PANDOC`; pandoc
+3.14 does too, whose documents are API 1.23), and for each
 language asked for: Python with `PYTHONPATH=python/src`; Node 26 (`$NODE`);
 `cargo build --release` in `fuzz/rust`; Julia with `julia/` instantiated.
 

@@ -360,3 +360,18 @@ const SCENARIOS = Dict(
         end
     end
 end
+
+@testset "the context: what is above a node, and where it is" begin
+    doc = Pandoc(Div(OrderedList([Para("a"), BulletList([Plain("b")])])))
+    seen = Any[]
+    f(s::Str, ctx) = (push!(seen, s.text => (nameof.(typeof.(ctx.ancestors)), ctx.where)); nothing)
+    for traverse in (:typewise, :topdown, :bottomup)
+        empty!(seen)
+        walk!(f, doc; traverse)
+        @test seen == ["a" => ([:Pandoc, :Div, :OrderedList, :Para], "blocks[0].content[0].content[0][0].content[0]"),
+                       "b" => ([:Pandoc, :Div, :OrderedList, :BulletList, :Plain],
+                               "blocks[0].content[0].content[0][1].content[0][0].content[0]")]
+    end
+    g(s::Str, ctx) = (@test ctx.ancestors[end] === ctx.parent; nothing)
+    walk!(g, doc.blocks[1])
+end

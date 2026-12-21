@@ -65,8 +65,14 @@ _TRAVERSES = ("typewise", "topdown", "bottomup")
 # What a function for every list of inlines, of blocks, or for the metadata,
 # takes and returns: as pandoc's Lua converts them, a string is the list of
 # its words (Plain text, for blocks), one node a list of it.
-_Inlines: TypeAlias = "NodeList[Inline, Inline | str]"
-_Blocks: TypeAlias = "NodeList[Block, Block | Inline | str | Sequence[Inline | str]]"
+if TYPE_CHECKING:
+    Inlines: TypeAlias = "NodeList[Inline, Inline | str]"
+    Blocks: TypeAlias = "NodeList[Block, Block | Inline | str | Sequence[Inline | str]]"
+else:
+    # For annotations only, so nothing that can be called: `Inlines("a b")`,
+    # Lua's constructor, would be a list of letters. (That is `inlines`.)
+    Inlines = NodeList | list[Inline]
+    Blocks = NodeList | list[Block]
 _InlinesResult: TypeAlias = "Sequence[Inline | str] | Inline | str | None"
 _BlocksResult: TypeAlias = (
     "Sequence[Block | Inline | str | Sequence[Inline | str]] | Block | Inline | str | None"
@@ -75,11 +81,11 @@ _Meta: TypeAlias = "NodeDict[MetaValue, _MetaValueIn]"
 _MetaResult: TypeAlias = "Mapping[str, _MetaValueIn] | None"
 _InlinesFn = TypeVar(
     "_InlinesFn",
-    bound="Callable[[_Inlines], _InlinesResult] | Callable[[_Inlines, Context], _InlinesResult]",
+    bound="Callable[[Inlines], _InlinesResult] | Callable[[Inlines, Context], _InlinesResult]",
 )
 _BlocksFn = TypeVar(
     "_BlocksFn",
-    bound="Callable[[_Blocks], _BlocksResult] | Callable[[_Blocks, Context], _BlocksResult]",
+    bound="Callable[[Blocks], _BlocksResult] | Callable[[Blocks, Context], _BlocksResult]",
 )
 _MetaFn = TypeVar(
     "_MetaFn", bound="Callable[[_Meta], _MetaResult] | Callable[[_Meta, Context], _MetaResult]"
@@ -267,6 +273,7 @@ class Filter:
                 e = ASTTypeError("Pandoc", "a Pandoc or None", _describe(result))
                 _returned(e, handler[0], "Pandoc", ctx)
                 raise e
+            result.api_version = d.api_version  # (the pandoc that gave ``d`` reads it)
             return result, ctx._skip
 
         def meta(d: Pandoc) -> bool:

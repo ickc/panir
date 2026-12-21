@@ -16,8 +16,9 @@ from ._core import Attributes, Enum, Node, NodeDict, NodeList, finalize
 from ._core import Field as _Field
 from ._core import flat as _flat
 from ._core import init as _init
+from ._core import set_version as _set_version
 
-_SCHEMA_ID = "38630774b01cdf6a8c64dbbcab80ea5abd01a4867954ef291d389dad86b4bd60"
+_SCHEMA_ID = "0aab2c6b88a1046a2c9558c6ef4adf1e8a4ad98ac99ecf6ab61e093b40841268"
 PANDOC_API_VERSION = (1, 24)
 
 
@@ -80,6 +81,7 @@ class Pandoc(Node):
         __slots__ = (
             "meta",
             "blocks",
+            "_api_version",
         )
     __match_args__ = ("blocks", "meta")
     _kind = "product"
@@ -104,6 +106,17 @@ class Pandoc(Node):
         meta: Mapping[str, _MetaValueIn] | None = None,
     ) -> None:
         _init(self, (meta, blocks))
+
+    @property
+    def api_version(self) -> tuple[int, ...]:
+        """The document's ``pandoc-api-version``: the one it was read with, else
+        ``PANDOC_API_VERSION``. It is written with it, as each pandoc reads its
+        own. ``==`` ignores it."""
+        return getattr(self, "_api_version", PANDOC_API_VERSION)
+
+    @api_version.setter
+    def api_version(self, version: Sequence[int]) -> None:
+        _set_version(self, version)
 
 
 class Block(Node):
@@ -3114,4 +3127,4 @@ __all__ = [
     "ColSpan",
 ]
 
-finalize(globals(), PANDOC_API_VERSION)
+finalize(globals(), ((1, 23), (1, 24)))

@@ -718,4 +718,4 @@ AST, whatever the maps' prototypes.)
 all) and `toRomanNumeral`, `luaNumber` (Lua's `tonumber` on text),
 `toPlain`/`fromPlain` for metadata, `copy`, `equal`.
 
-Status: a prototype.
+Status: alpha ([versions](https://github.com/ickc/panir#versions)).
