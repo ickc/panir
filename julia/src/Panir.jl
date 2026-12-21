@@ -40,7 +40,7 @@ export Node, ASTDecodeError, ASTTypeError, ASTDepthError, Context, Conversion, w
 
 # Panir's API too, reached as `Panir.X`: names Julia or other packages have.
 # (`public` is Julia 1.11's; 1.10 can't read it)
-VERSION >= v"1.11" && eval(Expr(:public, :parse, :serialize, :fromjson, :tojson, :sibling, :MAX_DEPTH,
+VERSION >= v"1.11" && eval(Expr(:public, :parse, :serialize, :fromjson, :tojson, :MAX_DEPTH,
                                 :text, :boolean, :number, :list, :dict, :handoff, :hand_over, _PUBLIC...))
 
 end

@@ -20,6 +20,8 @@ since, the review (ickc/panir#3 to #5) and the filter collection's gaps
   document a filter makes in its place gets it too; `==` ignores it.
 - **Python: `Inlines` and `Blocks`**, the types of what `on_inlines` and
   `on_blocks` functions are given, for annotations (as `Meta`).
+- Julia: `ctx.ancestors` and `ctx.where`, as Python's and TypeScript's
+  contexts have. `sibling` is private (`ctx.next`, `ctx.prev`).
 - **Julia: public names declared** (Julia 1.11's `public`), those reached as
   `Panir.X`: `parse`, `serialize`, `fromjson`, `tojson`, `handoff`, ...
 - **Optional Rust JSON codec for Python.** `panir[rust]` adds the matching

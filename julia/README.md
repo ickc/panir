@@ -148,7 +148,8 @@ one's place.
 `ctx` is a `Context`: `parent`, `field`, the `container` the node is in and
 its `index` there (`ctx.container[ctx.index]` is the node), `next` and
 `prev`, `path` (from the document, counting from 0 as pandoc's JSON and
-errors do), `doc`, `format`, and `conversion` (a `Conversion`, as in
+errors do) and `where`, the same as text, `ancestors` (the document first, the parent last), `doc`,
+`format`, and `conversion` (a `Conversion`, as in
 Python: the formats with extensions, the reader's and the writer's
 options, and whether pandoc's sandbox is on, when pandoc or libpandoc
 tells them; a host calling filters in process makes it from libpandoc's
