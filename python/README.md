@@ -19,6 +19,39 @@ if __name__ == "__main__":
     f.main()  # pandoc --filter ./demote.py
 ```
 
+## Choosing a JSON codec
+
+`python -m pip install panir` installs the pure Python package. For faster
+reading and writing of whole documents, use `python -m pip install "panir[rust]"`.
+This adds the matching `panir-rust` extension. Both use the same Python
+classes, checked lists and dictionaries, filter functions and contexts.
+
+`panir.active_backend()` returns `"python"` or `"rust"`. The default,
+`auto`, uses Rust when installed. Set `PANIR_BACKEND=python` to stay in
+Python or `PANIR_BACKEND=rust` to require the extension. A broken or
+mismatched extension raises an import error when selected. A context
+manager overrides the setting locally, including in an async task.
+
+```python
+import panir
+
+with panir.backend("python"):
+    example = panir.loads(panir.dumps(panir.Pandoc(panir.Para("hello"))))
+
+with panir.backend("auto"):
+    assert panir.loads(panir.dumps(example)) == example
+```
+
+The choice applies to `loads`, `load`, `dumps`, `dump` and the JSON
+exchange in `Filter.run_json` and `main`. Walking an existing document
+runs in Python. Reading or writing may temporarily hold both representations
+in memory. The same column width can have different JSON number spellings.
+
+Even with Rust selected, the Python codec handles cases the native codec
+declines, including subclasses, some deeply nested documents and diagnostics
+for invalid input. A fallback only retries the read or write. Filter functions
+run once per visit as usual.
+
 ## The AST
 
 One class per pandoc constructor, a subclass of its type: `Para` and `Header`
@@ -666,6 +699,6 @@ metadata. A string UTF-8 can't hold (a lone surrogate, `Str("\ud800")`) is
 an `ASTTypeError` that says where when `dump` or `f.main()` writes it
 (`dumps` gives a Python string, which can hold it). A node pickles as its
 JSON, read back as `loads` reads it. Python's cyclic
-garbage collector is paused while a document is read or written, and for
+garbage collector is paused while the Python codec reads or writes, and for
 the whole of `f.main()`: it went through the new nodes again and again,
 half of the time.

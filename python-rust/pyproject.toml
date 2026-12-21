@@ -5,6 +5,7 @@ build-backend = "maturin"
 [project]
 name = "panir-rust"
 dynamic = ["version"]
+readme = "README.md"
 description = "Optional Rust JSON codec for panir's Python AST"
 requires-python = ">=3.11"
 license = "BSD-3-Clause"
