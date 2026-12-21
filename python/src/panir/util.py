@@ -79,9 +79,9 @@ def stringify(value: Any) -> str:
 
     Spaces and breaks become " ", quotes curly quotes, notes and citations'
     data are dropped, code and math keep their text. Metadata: a map's
-    values in the order of their keys, a ``MetaBool`` ``"true"`` or
-    ``"false"``; but a whole document is the text of its inlines only (in
-    the metadata too: not its ``MetaString`` and ``MetaBool`` values).
+    values in the map's order, a ``MetaBool`` ``"true"`` or ``"false"``;
+    but a whole document is the text of its inlines only (in the metadata
+    too: not its ``MetaString`` and ``MetaBool`` values).
     """
     return _stringify(value)
 
