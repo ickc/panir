@@ -233,7 +233,8 @@ and `@f.on_blocks` register a function for every list of them, and
 (converted as Lua does: a string, or one node, is a list of it; plain
 values are metadata). What a list function returns, unless the list
 itself, becomes a new list in the old one's place. To annotate them, what
-each is given is `Inlines`, `Blocks` and `Meta`:
+each is given is `Inlines`, `Blocks` and `Meta` (types, not Lua's
+constructors: `inlines("some text")` makes a list):
 
 ```python
 from panir import Filter, Inlines, Str

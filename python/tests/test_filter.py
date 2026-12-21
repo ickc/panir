@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import textwrap
+import typing
 
 import panir as A
 import pytest
@@ -347,3 +348,12 @@ def test_a_filters_new_document_has_the_olds_version(traverse):
     f.on(Pandoc)(lambda d: Pandoc(*d.blocks, Para("new")))
     out = json.loads(f.run_json(OLD))
     assert out["pandoc-api-version"] == [1, 23, 1, 2] and len(out["blocks"]) == 1
+
+
+def test_the_lists_types_are_for_annotations():
+    def f(xs: A.Inlines, bs: A.Blocks) -> None: ...
+
+    assert set(typing.get_type_hints(f)) == {"xs", "bs", "return"}
+    for t in (A.Inlines, A.Blocks):  # (Lua's pandoc.Inlines("text") is A.inlines)
+        with pytest.raises(TypeError):
+            t("text")

@@ -68,9 +68,11 @@ _TRAVERSES = ("typewise", "topdown", "bottomup")
 if TYPE_CHECKING:
     Inlines: TypeAlias = "NodeList[Inline, Inline | str]"
     Blocks: TypeAlias = "NodeList[Block, Block | Inline | str | Sequence[Inline | str]]"
-else:  # (as Meta: what an annotation read at run time is)
-    Inlines = list[Inline]
-    Blocks = list[Block]
+else:
+    # For annotations only, so nothing that can be called: `Inlines("a b")`,
+    # Lua's constructor, would be a list of letters. (That is `inlines`.)
+    Inlines = NodeList | list[Inline]
+    Blocks = NodeList | list[Block]
 _InlinesResult: TypeAlias = "Sequence[Inline | str] | Inline | str | None"
 _BlocksResult: TypeAlias = (
     "Sequence[Block | Inline | str | Sequence[Inline | str]] | Block | Inline | str | None"
