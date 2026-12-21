@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import warnings
 from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -25,8 +26,8 @@ class _Codec(Protocol):
 
 @cache
 def _rust() -> _Codec | None:
-    # Defer importing the optional binary until a document needs it. Missing
-    # dependencies of an installed extension must still report their errors.
+    # Defer importing the optional binary until a document needs it. One that
+    # is installed but can't be used is an ImportError, not None.
     from . import NodeDict, __version__, _types
 
     try:
@@ -41,10 +42,20 @@ def _rust() -> _Codec | None:
     if version != __version__ or module.schema_id != _types._SCHEMA_ID:
         raise ImportError(
             f"panir-rust {version} does not match panir {__version__} and its AST schema. "
-            f"Install panir-rust=={__version__} built from the same schema "
-            "or set PANIR_BACKEND=python."
+            f"Install panir-rust=={__version__}, or uninstall panir-rust."
         )
     return module.Codec(_types, NodeDict)
+
+
+@cache
+def _rust_if_usable() -> _Codec | None:
+    # `auto`: nobody asked for the extension, so one that can't be used (left
+    # from another version, or in a subinterpreter) mustn't stop a filter.
+    try:
+        return _rust()
+    except ImportError as e:
+        warnings.warn(f"panir uses its Python codec: {e}", RuntimeWarning, stacklevel=2)
+        return None
 
 
 def _check(name: str) -> None:
@@ -60,8 +71,10 @@ def codec() -> _Codec | None:
         _check(name)
     if name == "python":
         return None
+    if name == "auto":
+        return _rust_if_usable()
     native = _rust()
-    if native is None and name == "rust":
+    if native is None:
         raise ImportError("The Rust backend needs panir-rust. Install 'panir[rust]'.")
     return native
 
@@ -75,7 +88,8 @@ def active_backend() -> Literal["python", "rust"]:
 def backend(name: Backend) -> Iterator[None]:
     """Select a JSON codec for this context. Overrides PANIR_BACKEND.
 
-    'auto' (the default) uses Rust when installed. 'rust' requires it.
+    'auto' (the default) uses Rust when installed; if what is installed can't
+    be used, it warns once and uses Python. 'rust' requires it.
     The same Python nodes and filters work with either codec.
     """
     _check(name)

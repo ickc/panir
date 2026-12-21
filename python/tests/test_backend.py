@@ -19,9 +19,11 @@ native = pytest.mark.skipif(find_spec("_panir_rust") is None, reason="needs pani
 def extension(monkeypatch):
     """Control extension discovery without changing the interpreter's imports."""
     _backend._rust.cache_clear()
+    _backend._rust_if_usable.cache_clear()
     monkeypatch.delenv("PANIR_BACKEND", raising=False)
     yield
     _backend._rust.cache_clear()
+    _backend._rust_if_usable.cache_clear()
 
 
 def test_optional(monkeypatch, extension):
@@ -50,8 +52,10 @@ def test_broken_extension_is_not_missing(monkeypatch, extension):
         raise ModuleNotFoundError(name="some_dependency")
 
     monkeypatch.setattr(_backend, "import_module", broken)
-    with pytest.raises(ModuleNotFoundError):
-        p.active_backend()
+    with pytest.raises(ModuleNotFoundError), p.backend("rust"):
+        pytest.fail("must fail on entry")
+    with pytest.warns(RuntimeWarning, match="Python codec"):
+        assert p.active_backend() == "python"
     with p.backend("python"):
         assert p.active_backend() == "python"
 
@@ -61,8 +65,13 @@ def test_mismatch(monkeypatch, extension, wrong):
     module = SimpleNamespace(version=p.__version__, schema_id=p._types._SCHEMA_ID)
     setattr(module, wrong, "incompatible")
     monkeypatch.setattr(_backend, "import_module", lambda _: module)
-    with pytest.raises(ImportError, match="does not match"):
-        p.active_backend()
+    with pytest.raises(ImportError, match="does not match"), p.backend("rust"):
+        pytest.fail("must fail on entry")
+    # chosen by nobody, it stops nothing: said once
+    with pytest.warns(RuntimeWarning, match="does not match") as said:
+        assert p.active_backend() == "python"
+        assert p.loads(p.dumps(p.Pandoc())) == p.Pandoc()
+    assert len(said) == 1
 
 
 def test_filter_calls_codec_once_and_never_replays_a_callback(monkeypatch):
