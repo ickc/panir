@@ -32,6 +32,7 @@ def pep440(v: str) -> str:
 PLACES = [
     # (python/pyproject.toml reads it from __init__.py)
     ("python/src/panir/__init__.py", r'^__version__ = "([^"]+)"', True),
+    ("python/pyproject.toml", r'^rust = \["panir-rust==([^"]+)"\]', True),
     ("python/recipe/recipe.yaml", r'^  version: "([^"]+)"', True),
     ("rust/Cargo.toml", r'^version = "([^"]+)"', False),
     ("rust/Cargo.lock", r'name = "panir"\nversion = "([^"]+)"', False),
