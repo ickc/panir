@@ -1,0 +1,82 @@
+name: Python packages
+
+on:
+  workflow_call:
+
+jobs:
+  python:
+    strategy:
+      fail-fast: false
+      matrix:
+        # the oldest Python on one system, the newest on every one
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-15-intel, macos-15, windows-latest]
+        env: [py315]
+        include:
+          - os: ubuntu-latest
+            env: py311
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: prefix-dev/setup-pixi@v0.11.3
+        with:
+          environments: ${{ matrix.env }}
+          cache: true
+      - name: Lint
+        if: matrix.env == 'py315' && matrix.os == 'ubuntu-latest'
+        run: pixi run -e py315 lint
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Check the bridge
+        if: matrix.env == 'py315' && matrix.os == 'ubuntu-latest'
+        working-directory: python-rust
+        run: |
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
+      - name: Test the source
+        run: pixi run -e ${{ matrix.env }} test-python
+      - name: Test the installed wheel
+        shell: bash
+        run: |
+          pixi run -e ${{ matrix.env }} python -m pip wheel --no-deps -w wheelhouse ./python
+          pixi run -e ${{ matrix.env }} python -m venv --system-site-packages venv
+          if [ -d venv/Scripts ]; then py=venv/Scripts/python; else py=venv/bin/python; fi
+          $py -m pip install --no-deps wheelhouse/*.whl
+          cp -r python/tests corpus "$RUNNER_TEMP/"
+          mkdir -p "$RUNNER_TEMP/python" && mv "$RUNNER_TEMP/tests" "$RUNNER_TEMP/python/"
+          cd "$RUNNER_TEMP" && "$GITHUB_WORKSPACE/$py" -m pytest -q python/tests
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Build the optional CPython 3.11+ wheel
+        uses: PyO3/maturin-action@v1
+        with:
+          manylinux: "2_28"
+          args: --manifest-path python-rust/Cargo.toml --release --out native-wheels
+      - name: Install the extra and run the suite with Rust
+        shell: bash
+        run: |
+          if [ -d venv/Scripts ]; then py=venv/Scripts/python; else py=venv/bin/python; fi
+          $py -m pip install --no-index --find-links wheelhouse --find-links native-wheels 'panir[rust]'
+          $py -c 'import panir; assert panir.active_backend() == "rust"'
+          cd "$RUNNER_TEMP"
+          PANIR_BACKEND=rust "$GITHUB_WORKSPACE/$py" -m pytest -q python/tests
+      - uses: astral-sh/setup-uv@v10.3.3
+        if: matrix.env == 'py315' && matrix.os == 'ubuntu-latest'
+      - name: Check the source distribution and wheel
+        if: matrix.env == 'py315' && matrix.os == 'ubuntu-latest'
+        run: |
+          uvx maturin sdist -m python-rust/Cargo.toml -o native-wheels
+          uvx twine check --strict native-wheels/*
+          python -m pip wheel --no-deps -w "$RUNNER_TEMP" native-wheels/*.tar.gz
+      - uses: actions/upload-artifact@v7
+        if: matrix.env == 'py315'
+        with:
+          name: panir-rust-${{ matrix.os }}
+          path: native-wheels/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: matrix.env == 'py315' && matrix.os == 'ubuntu-latest'
+        with:
+          name: python-wheel
+          path: wheelhouse/*.whl

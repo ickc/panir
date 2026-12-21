@@ -4,9 +4,11 @@ One version for every language, SemVer (`0.1.0`, `0.1.0-alpha.1`); Python
 spells it as PEP 440 (`0.1.0a1`). `scripts/version.py` prints it, fails if
 the packages disagree, and sets it everywhere.
 
-CI's `package` job builds every package on every change, as it would be
-published, without publishing: `twine check` on the Python sdist and wheel,
-the npm tarball installed and imported, `cargo publish --dry-run`.
+CI checks the Python distributions with `twine check`, installs and imports
+the npm tarball and runs `cargo publish --dry-run`. The reusable Python job
+tests the pure package, then installs `panir[rust]` from local wheels on
+each platform. On release the same job supplies the tested `panir-rust`
+wheels and source distribution to PyPI before `panir` is published.
 
 ## One-time setup (needs the accounts)
 
@@ -15,8 +17,8 @@ Each registry trusts `.github/workflows/release.yml` in `ickc/panir`
 the repository's settings, create the environments `pypi`, `npm` and
 `crates` (optionally with required reviewers, to approve each release).
 
-- **PyPI:** at pypi.org, "Publishing", add a pending trusted publisher: project
-  `panir`, owner `ickc`, repository `panir`, workflow `release.yml`,
+- **PyPI:** at pypi.org, "Publishing", add a pending trusted publisher for
+  **each** of `panir` and `panir-rust`. Use owner `ickc`, repository `panir`, workflow `release.yml`,
   environment `pypi`.
 - **npm:** the name `panir` is free (2026-09-28). npm's trusted publishing
   needs the package to exist: publish once by hand (`cd ts && npm publish
