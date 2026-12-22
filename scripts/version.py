@@ -4,8 +4,8 @@
     python3 scripts/version.py              # print it; fail if the packages disagree
     python3 scripts/version.py 0.1.0-alpha.1  # set it everywhere
 
-The version is SemVer (``0.1.0``, ``0.1.0-alpha.1``), as npm, crates.io and
-Julia write it; Python gets its PEP 440 spelling (``0.1.0a1``).
+The version is SemVer (``0.1.0``, ``0.1.0-alpha.1``), as npm and crates.io
+write it; Python gets its PEP 440 spelling (``0.1.0a1``).
 """
 
 from __future__ import annotations
@@ -41,7 +41,6 @@ PLACES = [
     ("python-rust/Cargo.lock", r'name = "panir"\nversion = "([^"]+)"', False),
     ("python-rust/Cargo.lock", r'name = "panir-rust"\nversion = "([^"]+)"', False),
     ("ts/package.json", r'^  "version": "([^"]+)"', False),
-    ("julia/Project.toml", r'^version = "([^"]+)"', False),
 ]
 
 
