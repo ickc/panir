@@ -111,6 +111,23 @@ version (0.3) may break what used the last one, a patch (0.2.1) doesn't, and
 the READMEs and the public names' documentation say; names starting with an
 underscore are nobody's.
 
+## What a filter is to a host
+
+A function of one document and its conversion. A host (pandoc, libpandoc, an
+editor's preview) may run it many times on versions of one document, and
+drop a result it no longer needs. So a filter
+
+- starts from nothing at each document: its counters and tables are made or
+  reset there (each language's README says how), and nothing it learned from
+  the document before is needed;
+- is never told what changed: it is given the whole document again, so it has
+  no deletion or edit to handle.
+
+A host that gives a filter only a part of a document must know that the
+filter looks at nothing beyond it: nothing in panir says so of a filter, so
+the whole document is the rule. What a filter does outside the document (a
+file written, a program run) happens at every run.
+
 ## Layout
 
 - `haskell/`: the tool that writes `reified.json` and `arbitrary.jsonl`
