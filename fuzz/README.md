@@ -11,7 +11,7 @@ pandoc deciding what is right.
 It needs the pandoc of `pins.env` on the `PATH` (or `$PANDOC`; pandoc
 3.14 does too, whose documents are API 1.23), and for each
 language asked for: Python with `PYTHONPATH=python/src`; Node 26 (`$NODE`);
-`cargo build --release` in `fuzz/rust`; Julia with `julia/` instantiated.
+`cargo build --release` in `fuzz/rust`.
 
 ## What is checked
 

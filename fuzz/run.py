@@ -51,12 +51,6 @@ def language_commands() -> dict[str, list[str]]:
         "python": [os.environ.get("PYTHON", sys.executable), str(FUZZ / "driver.py")],
         "ts": [node, str(FUZZ / "driver.ts")],
         "rust": [str(FUZZ / "rust/target/release/panir-fuzz")],
-        "julia": [
-            os.environ.get("JULIA", "julia"),
-            "--startup-file=no",
-            f"--project={ROOT / 'julia'}",
-            str(FUZZ / "driver.jl"),
-        ],
     }
 
 
@@ -389,7 +383,7 @@ def main() -> None:
     ap.add_argument("--time", type=float, help="run for this many seconds")
     ap.add_argument("--batch", type=int, default=200)
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 4)
-    ap.add_argument("--langs", default="python,ts,rust,julia")
+    ap.add_argument("--langs", default="python,ts,rust")
     ap.add_argument("--mode", choices=["data", "filter", "both"], default="both")
     ap.add_argument("--no-shrink", action="store_true")
     ap.add_argument(

@@ -1,7 +1,7 @@
 # Publish panir to PyPI, npm and crates.io when a tag vVERSION is pushed
 # (VERSION as scripts/version.py prints it). Each registry trusts this
 # workflow (trusted publishing, OpenID Connect): no tokens are stored. The
-# setup, and Julia's registration, are in RELEASING.md.
+# setup is in RELEASING.md.
 name: Release
 
 on:

@@ -20,10 +20,6 @@ since, the review (ickc/panir#3 to #5) and the filter collection's gaps
   document a filter makes in its place gets it too; `==` ignores it.
 - **Python: `Inlines` and `Blocks`**, the types of what `on_inlines` and
   `on_blocks` functions are given, for annotations (as `Meta`).
-- Julia: `ctx.ancestors` and `ctx.where`, as Python's and TypeScript's
-  contexts have. `sibling` is private (`ctx.next`, `ctx.prev`).
-- **Julia: public names declared** (Julia 1.11's `public`), those reached as
-  `Panir.X`: `parse`, `serialize`, `fromjson`, `tojson`, `handoff`, ...
 - **Optional Rust JSON codec for Python.** `panir[rust]` adds the matching
   `panir-rust` extension for whole documents. `panir.active_backend()`
   reports the codec. `panir.backend(...)` and
@@ -47,12 +43,9 @@ since, the review (ickc/panir#3 to #5) and the filter collection's gaps
     replaced whole by a block header's; read raw or as text, boolean,
     number (as `lua_number`), list or map (Python `Options.of(meta, name,
     header)` and methods `text`, `boolean`, `number`, `list`, `map`;
-    TypeScript the same; Rust `Options::of`, the same methods; Julia
-    `Options(meta, name, header)`, an `AbstractDict`, and `Panir.text`,
-    `Panir.boolean`, `Panir.number`, `Panir.list`, `Panir.dict`).
-  - `yaml_filter` (TypeScript `yamlFilter`; Julia `yaml_filter(f, doc,
-    ...)`, for a `do` block): every code block of the given classes
-    replaced by the author's function of its options, its data and the
+    TypeScript the same; Rust `Options::of`, the same methods).
+  - `yaml_filter` (TypeScript `yamlFilter`): every code block of the given
+    classes replaced by the author's function of its options, its data and the
     block, the headers read in one call of a reader the filter gives (its
     host's `read_many`, or the `pandoc` command); a header pandoc reads
     no metadata from (a YAML scalar or list) is no header.
@@ -65,17 +58,16 @@ since, the review (ickc/panir#3 to #5) and the filter collection's gaps
     filters (`$PANDOC_SANDBOX`, `"true"` or `"false"`; a callback's
     context's `"sandbox"`); unknown where nothing says (plain pandoc):
     Python `bool | None`, TypeScript `sandbox?: boolean`, Rust
-    `Option<bool>`, Julia `Union{Nothing, Bool}`. A host reading through
+    `Option<bool>`. A host reading through
     the conversion treats unknown as sandboxed;
   - made from libpandoc's context, for a host calling filters in process:
     Python `Conversion.from_context(context, options=None)`, TypeScript
     `Conversion.fromContext(context, options?)`, Rust
-    `Conversion::from_context(&context, options)`, Julia
-    `Conversion(context; options = nothing)`;
+    `Conversion::from_context(&context, options)`;
   - a walk started inside a filter function (Lua's `el:walk{...}`) knows
     the conversion of the walk it is in, unless given one (Python
     `el.walk(f)`, `f(el)`, `walk(el, action)`; TypeScript `applyFilter`,
-    `walk`; Julia `walk!`; Rust's `ctx.apply` did already).
+    `walk`; Rust's `ctx.apply` did already).
 - **TypeScript: `libpandocFilter(filter, options?)`**, a panir filter (or a
   list) as a filter function of libpandoc's JavaScript host
   (`convertWithFilters`), `runFilter`'s twin; a function of the instance
@@ -83,9 +75,9 @@ since, the review (ickc/panir#3 to #5) and the filter collection's gaps
 - **Attributes by key**, as Lua's `el.attributes.k`: Python
   `attributes["k"]` (`get`, `pop`, `in`), TypeScript `getAttribute`,
   `setAttribute`, `removeAttribute`, `hasAttribute`, Rust `Attr::get`,
-  `set`, `remove`, Julia `el.attr["k"]` (`get`, `pop!`).
-- **Metadata as Lua reads it**: Lua's truth (`truthy` in TypeScript, Rust
-  and Julia; Python's nodes under `bool()`), `lookup` (a nested option),
+  `set`, `remove`.
+- **Metadata as Lua reads it**: Lua's truth (`truthy` in TypeScript
+  and Rust; Python's nodes under `bool()`), `lookup` (a nested option),
   `items` (one value or a list; Rust `into_items` too), `given` (TypeScript,
   Rust), `inlines_of` and `blocks_of` (TypeScript `inlinesOf`,
   `blocksOf`), metadata from plain values in every language (Rust `From`
@@ -96,18 +88,21 @@ since, the review (ickc/panir#3 to #5) and the filter collection's gaps
 - `check_unique` (TypeScript `checkUnique`): a node in two places, for
   tests and debugging.
 - A list of filters, as a Lua file returning several: Python
-  `main([f, g])`, `run(doc, [f, g])`; Julia `walk!([f, g], doc)`,
-  `run_filter([f, g])`; TypeScript `runFilter([f, g])`,
+  `main([f, g])`, `run(doc, [f, g])`; TypeScript `runFilter([f, g])`,
   `applyFilter(doc, [f, g])`.
 - Rust: a filter function can fail (`ctx.fail`, `ctx.ok`), and `apply`
   returns the error with its path; `ctx.apply` (a fragment's walk from a
   function), `ctx.meta()`, `ctx.in_list()`, `Filter::meta_value`, `tag()`,
   `Block::inlines()`, `Attr::new`, `Target::new`, `Block::raw`,
   `Inline::raw`; `Visit`, `VisitMut`'s read-only twin.
-- The walks of Rust and Julia stop at `MAX_DEPTH` (256) nodes in one
-  another with an error (a runaway top-down filter overflowed the stack in
-  Rust and did not end in Julia).
+- Rust's walk stops at `MAX_DEPTH` (256) nodes in one another with an error
+  (a runaway top-down filter overflowed the stack).
 - Each README's "Coming from Lua": what a port of a Lua filter trips over.
+
+### Removed
+
+- `Panir.jl`, the Julia package, never registered. The tag `julia-final`
+  has its last state, complete and tested as the others.
 
 ### Changed, breaking
 
@@ -120,10 +115,6 @@ since, the review (ickc/panir#3 to #5) and the filter collection's gaps
     `panir::IndexMap`) whose `==` and hash take the order into account
     and whose `remove` keeps the others' order; `Meta` was a `BTreeMap`.
     New dependency: `indexmap`.
-  - Julia: an `OrderedDict` (exported; `OrderedCollections`, a new
-    dependency); it was a `Dict`. A `Dict` given where metadata goes is
-    still converted, in its own (arbitrary) order; `to_data` gives an
-    `OrderedDict`.
   - Python: a `dict`, as before, now walked and stringified in its order.
   - TypeScript: an object, as before, now walked and stringified in its
     order, which JavaScript gives with keys that are array indices (`"2"`,
@@ -159,8 +150,5 @@ since, the review (ickc/panir#3 to #5) and the filter collection's gaps
 - TypeScript: `Meta` and a `MetaMap`'s content are
   `Record<string, MetaValue | undefined>` (a missing field is typed as
   missing); `ctx.parent` is typed by the function.
-- Julia: `Cell(content, alignment, row_span, col_span; attr)` in Lua's
-  order (the content a vector); `walk!` deeper than 256 nodes is an
-  `ASTDepthError`.
 - Supported: Python 3.11 and later, Rust 1.97 and later (edition 2024),
-  Julia 1.10 and later with JSON.jl 1.11, Node.js 16.11 and later.
+  Node.js 16.11 and later.

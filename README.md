@@ -14,7 +14,6 @@ libpandoc's bindings, unchanged.
 | Python | alpha | [`python/`](python/): `panir` on PyPI (not yet published) |
 | Rust | alpha | [`rust/`](rust/): crate `panir` |
 | TypeScript | alpha | [`ts/`](ts/): npm `panir`, browser and Node.js |
-| Julia | alpha | [`julia/`](julia/): `Panir.jl` |
 
 Alpha: complete, and tested against pandoc in every language, but its API may
 still change ([versions](#versions)).
@@ -30,7 +29,6 @@ Each follows its language's idioms, from the same schema:
 | Python | a class per constructor, checked fields and lists | `ASTTypeError` where it happens | `@f.on(Header)` functions |
 | Rust | enums, structs with named fields | doesn't compile | a `Filter` trait (Lua's functions); `VisitMut` |
 | TypeScript | plain objects, discriminated by `t` | `ASTTypeError` from constructors and `serialize` | `{ Header(h) {...} }`, as Lua filters |
-| Julia | a struct per constructor, abstract type per sum | Julia's own `MethodError` | a method per node type |
 
 Every one of them runs as `pandoc --filter`, and runs filters as pandoc runs
 Lua filters, in the three orders filter frameworks use: typewise (Lua's
@@ -68,7 +66,7 @@ schema/pandoc-ast.json ──(tools/gen_<language>.py)──> each language's de
   (`scripts/filters-corpus.sh`). Each binding writes the scenario as its
   own filter, which must make exactly the same document. Scenarios marked
   stateless must also make it bottom-up, an order pandoc's Lua lacks. So
-  far: TypeScript, Python, Julia and Rust.
+  far: TypeScript, Python and Rust.
 - **A code block's YAML header** (`yaml_block`, for a filter's options):
   `yaml-blocks.jsonl` holds texts, the header and data every language
   must split them into, and pandoc's verdict on each read as a document
@@ -135,7 +133,7 @@ file written, a program run) happens at every run.
 - `schema/`, `corpus/`: generated, committed; CI checks they are current
 - `tools/`: `derive.py`, and a generator per language
 - `fuzz/`: the fuzzer, its oracle (a Lua filter) and a driver per language
-- `python/`, `rust/`, `ts/`, `julia/`: the packages
+- `python/`, `rust/`, `ts/`: the packages
 
 ## License
 
