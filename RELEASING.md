@@ -11,9 +11,11 @@ with its entry in `CHANGELOG.md`.
 CI checks the Python distributions with `twine check`, installs and imports
 the npm tarball and runs `cargo publish --dry-run`. The reusable Python job
 tests the pure package, then installs `panir[rust]` from local wheels on
-each platform. A release runs all of CI first, and publishes nowhere unless
-it passes; its Python job supplies the tested `panir-rust` wheels and source
-distribution to PyPI before `panir` is published.
+each platform. On Windows on ARM a job of its own (`windows-arm64`) tests
+Rust, Python and TypeScript natively, against pandoc's x86_64 release under
+emulation. A release runs all of CI first, and publishes nowhere unless it
+passes; the Python job and `windows-arm64` supply the tested `panir-rust`
+wheels, and the source distribution, to PyPI before `panir` is published.
 
 ## One-time setup (needs the accounts)
 
